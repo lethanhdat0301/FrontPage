@@ -265,6 +265,13 @@ class OfficialSourceTest(unittest.TestCase):
                 self.assertFalse(check.is_trusted(url, community))
         self.assertFalse(check.is_trusted("https://github.com/someone/repo", community | official | trusted))
 
+    def test_unreadable_sites_stay_independent_when_the_collector_has_the_article(self):
+        unreadable, trusted = check.load_unreadable(), check.load_trusted()
+        self.assertEqual(unreadable, {"bloomberg.com", "vietnamplus.vn"})
+        self.assertLessEqual(unreadable, trusted)
+        feed = doc("d2", "Bloomberg", url="https://www.bloomberg.com/news/x")
+        self.assertEqual(self.label(doc("d1", "Báo A"), feed, evidence=[ev("d1"), ev("d2")]), "xac_minh")
+
     def test_official_list_file(self):
         official, trusted = check.load_official(), check.load_trusted()
         self.assertEqual(official & trusted, set())

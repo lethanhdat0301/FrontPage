@@ -211,6 +211,20 @@ class RunTest(Folder):
         self.assertEqual(candidate["search"], {"returned": 4, "outside_trusted": 0})
         self.assertIn("simonwillison.net", self.model.asked[1]["user"].partition("Bản tin, blog cá nhân")[2])
 
+    def test_search_skips_trusted_sites_the_program_cannot_open(self):
+        # Bloomberg và VietnamPlus chặn chương trình tải trang ở cả ba lần chạy W52: bài ở đó chiếm chỗ mà không cho câu trích nào.
+        def found(url):
+            return {"url": url, "publisher": "P", "title": "T", "published_date": None}
+        search = {"articles": [found("https://www.bloomberg.com/news/articles/x"), found("https://www.vietnamplus.vn/x.vnp"),
+                               found("https://www.reuters.com/2")]}
+        candidate = self.candidate(self.run_week([item("c")], [pick("c")], search), "c")
+        self.assertEqual([d["url"] for d in candidate["docs"] if d["found_by"] == "search"], ["https://www.reuters.com/2"])
+        self.assertEqual(candidate["search"], {"returned": 3, "outside_trusted": 2})
+        self.assertEqual(self.fetched, ["https://c.example.com/bai", "https://www.reuters.com/2"])
+        asked = self.model.asked[1]["user"]
+        self.assertNotIn("bloomberg.com", asked)
+        self.assertNotIn("vietnamplus.vn", asked)
+
     def test_broken_link_from_search_does_not_stop_the_run(self):
         search = {"articles": [{"url": "http://[::1", "publisher": "P", "title": "T", "published_date": None}]}
         candidate = self.candidate(self.run_week([item("c")], [pick("c")], search), "c")

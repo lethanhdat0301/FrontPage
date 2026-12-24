@@ -87,6 +87,11 @@ def load_trusted() -> set[str]:
     return _load_sites("trusted_publishers.json")
 
 
+def load_unreadable() -> set[str]:
+    """Trang tin cậy nhưng chặn chương trình tải bài: bước tìm nguồn không lấy bài ở đây vì không trích được câu nào."""
+    return _load_sites("unreadable_sites.json")
+
+
 def load_community() -> set[str]:
     """Bản tin, blog cá nhân, cộng đồng, bảng xếp hạng (hạng E): chủ yếu để phát hiện tin, không tính là nguồn độc lập."""
     return _load_sites("community_sources.json")

@@ -84,11 +84,13 @@ Bài dẫn lại nhau, bài cùng tổ chức, và cùng một paper trên arXiv
 | `agents/official_sources.json` | Hạng D: trang của hãng, hiệp hội, quỹ đầu tư, công ty tư vấn, kho paper | Lấy công bố gốc để trích nguyên văn, luôn ghi "Theo công bố", không bao giờ tính là nguồn độc lập |
 | `agents/community_sources.json` | Hạng E: bản tin, blog cá nhân, cộng đồng, bảng xếp hạng | Như hạng D, và báo cáo duyệt ghi thêm "nguồn hạng E, chỉ nên dùng để phát hiện tin" cạnh câu trích |
 
+`agents/unreadable_sites.json` ghi các trang tin cậy mà chương trình không mở được (Bloomberg trả lỗi 403, VietnamPlus trả trang báo lỗi). Bước tìm thêm nguồn không lấy bài ở đó, vì bài không mở được thì không trích được câu nào. Bài do bộ thu thập lấy về từ các trang này vẫn được tính.
+
 Mỗi sự kiện lấy tối đa một bài hạng D và một bài hạng E, xếp sau các bài của báo. Một mục trong danh sách có thể ghi kèm đường dẫn, ví dụ `github.com/trending`: khi đó chỉ phần đó của trang được nhận.
 
 **Con số chỉ được trích, không được tính.** Bài viết "tăng 3,000%" thì bản nháp viết "tăng 3.000%", không viết "31 lần". Tin nào có số không nằm trong câu trích, kể cả số viết bằng chữ, được trả lại cho Claude sửa một lần. Vẫn sai thì tin đó nằm ở mục "Cần người sửa" của báo cáo.
 
-Ngày tháng và số trong tên sản phẩm cũng được dò như con số. Chữ số dính liền trong tên như "W3C", "5G" thì không.
+Ngày tháng và số trong tên sản phẩm cũng được dò như con số. Chữ số dính liền trong tên như "W3C", "5G" thì không. Câu trích tiếng Nhật, tiếng Trung được đọc theo cách viết của chúng: "約6万件" là khoảng 60.000, "10月" là tháng 10.
 
 Code chỉ biết câu trích có thật và con số có khớp. Câu tiếng Việt có nói đúng ý câu trích không thì người duyệt phải đọc. Phần "vì sao quan trọng" và "FPT nên làm gì" là nhận định của máy, viết dựa trên mô tả FPT trong `agents/prompts/fpt_context.md`. QACI nên đọc và sửa file đó cho đúng; đừng ghi con số vào đó.
 

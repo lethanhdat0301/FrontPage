@@ -12,6 +12,36 @@ def num(value, unit=""):
     return numcheck.Num(Decimal(value), unit, "")
 
 
+class JapaneseQuoteTest(unittest.TestCase):
+    """Câu trích tiếng Nhật, tiếng Trung: số đi liền với 万, 億, 月, 円. Lỗi báo nhầm của lần chạy thứ ba, tin Sompo Japan."""
+    QUOTE = "スカラコミュニケーションズを巡っては、10月にもFAQシステム「i-ask」が不正アクセスを受け、損保ジャパンは約6万件の顧客情報が漏えいした可能性を公表していた。"
+
+    def missing(self, text, quote=QUOTE):
+        return numcheck.missing_numbers(text, [(quote, "en")])
+
+    def test_month_and_ten_thousands_in_the_real_quote(self):
+        self.assertEqual(self.missing("Trước đó, vào tháng 10, khoảng 60.000 dữ liệu khách hàng có thể đã bị rò rỉ."), [])
+
+    def test_wrong_numbers_against_the_same_quote_stay_caught(self):
+        for text in ("khoảng 6 khách hàng", "khoảng 600.000 dữ liệu", "vào tháng 11", "ngày 10"):
+            with self.subTest(text):
+                self.assertTrue(self.missing(text))
+
+    def test_reads_scales_units_and_fullwidth_digits(self):
+        parse = numcheck.parse_numbers
+        self.assertEqual(parse("最大約2,757万件", "en"), [num(27570000)])
+        self.assertEqual(parse("1億2000万円を投資", "en"), [num(120000000, "JPY")])
+        self.assertEqual(parse("10億ドル規模", "en"), [num(10**9, "USD")])
+        self.assertEqual(parse("3千万人", "en"), [num(30000000)])
+        self.assertEqual(parse("１２月２１日に発表", "en"), [num(12, "month"), num(21)])
+        self.assertEqual(parse("前年比3.5％増、約3倍", "en"), [num("3.5", "%"), num(3, "x")])
+        self.assertEqual(parse("2026年に5G基地局を300局", "en"), [num(2026), num(300)])
+        self.assertEqual(parse("投资50亿元，增长12%", "en"), [num(5 * 10**9, "CNY"), num(12, "%")])
+
+    def test_text_without_cjk_is_read_as_before(self):
+        self.assertEqual(numcheck.parse_numbers("up 3,000 percent in 2026", "en"), [num(3000, "%"), num(2026)])
+
+
 class ParseTest(unittest.TestCase):
     def test_reads_vietnamese_and_english_formats(self):
         parse = numcheck.parse_numbers

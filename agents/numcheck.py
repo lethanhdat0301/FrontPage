@@ -8,6 +8,7 @@ bỏ sót thì một con số bịa lên trang.
 """
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -164,7 +165,32 @@ def _read_number(m: re.Match, lang: str) -> tuple[list[Decimal], int, str]:
     return values, scale, unit or sign or ("x" if m["times"] else "")
 
 
-GENERATION = re.compile(r"\d[GD]\b")
+GENERATION = re.compile(r"\d[GD](?![A-Za-z0-9])")
+
+# Tiếng Nhật, tiếng Trung viết số liền với chữ: "約6万件" là khoảng 60.000, "10月" là tháng 10, "1億2000万円".
+CJK_TEXT = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
+CJK_SCALES = {"百": 10**2, "千": 10**3, "万": 10**4, "萬": 10**4, "億": 10**8, "亿": 10**8, "兆": 10**12}
+CJK_UNITS = [("month", "月"), ("%", "%|パーセント"), ("x", "倍"), ("JPY", "円|日元"), ("USD", "米ドル|ドル|美元"),
+             ("CNY", "人民元|元"), ("EUR", "ユーロ|欧元"), ("KRW", "ウォン")]
+CJK_SEGMENT = re.compile(rf"(\d+(?:[.,]\d+)*)([{''.join(CJK_SCALES)}]*)")
+CJK_NUMBER = re.compile(rf"(?P<body>(?:{CJK_SEGMENT.pattern})+)(?:" + "|".join(f"(?P<c{i}>{p})" for i, (_, p) in enumerate(CJK_UNITS)) + ")?")
+
+
+def _cjk_number(text: str, start: int) -> tuple[list[Num], int] | None:
+    """Số có 万, 億 hoặc đơn vị kiểu Nhật, Trung bắt đầu tại `start`. Trả về None nếu chỉ là chữ số trơn."""
+    m = CJK_NUMBER.match(text, start)
+    segments = CJK_SEGMENT.findall(m["body"])
+    unit = next((name for i, (name, _) in enumerate(CJK_UNITS) if m[f"c{i}"]), "")
+    scaled = any(scale for _, scale in segments)
+    if not scaled and not unit:
+        return None
+    if len(segments) == 1 and not scaled:
+        values = _decimals(segments[0][0], "en")
+    else:  # "1億2000万" là 100.000.000 + 20.000.000
+        values = [sum((_decimals(digits, "en")[0] * math.prod(CJK_SCALES[ch] for ch in scale) for digits, scale in segments), Decimal(0))]
+    if unit == "month" and (scaled or not 1 <= values[0] <= 12):
+        unit = ""
+    return [Num(value, unit, m.group()) for value in values], m.end()
 
 
 def _inside_name(text: str, start: int, end: int) -> bool:
@@ -174,8 +200,8 @@ def _inside_name(text: str, start: int, end: int) -> bool:
     """
     if end - start == 1 and GENERATION.match(text, start):
         return True
-    if start == 0 or not text[start - 1].isalpha():
-        return False
+    if start == 0 or not text[start - 1].isalpha() or CJK_TEXT.match(text[start - 1]):
+        return False  # tiếng Nhật, tiếng Trung không có dấu cách: chữ đứng trước không làm con số thành tên
     return not re.search(r"\b(?:Q|FY|CY)$", text[:start], re.IGNORECASE)
 
 
@@ -192,7 +218,9 @@ def _dotted_date(digits: str) -> list[Num]:
 
 def parse_numbers(text: str, lang: str, quoted: bool = False) -> list[Num]:
     """Các con số trong `text`. `quoted` là khi đọc câu trích tiếng Việt: "21.12" được đọc thêm là ngày 21/12."""
-    text = re.sub(r"\s+", " ", unicodedata.normalize("NFC", text))
+    cjk = bool(CJK_TEXT.search(text))
+    text = re.sub(r"\s+", " ", unicodedata.normalize("NFKC" if cjk else "NFC", text))  # NFKC đổi "１０" thành "10", "％" thành "%"
+    cjk_end = 0  # chỗ kết thúc của số kiểu Nhật, Trung vừa đọc
     found: list[Num] = []
     open_range: tuple[int, int] | None = None  # (vị trí trong found, chỗ kết thúc) của số chưa có đơn vị ngay trước
     for m in PATTERNS[lang].finditer(text):
@@ -213,6 +241,14 @@ def parse_numbers(text: str, lang: str, quoted: bool = False) -> list[Num]:
         elif m["multiple"]:
             found.append(Num(Decimal(MULTIPLES[lang][re.sub(r"\s+", " ", raw.lower())]), "x", raw))
         elif m["number"]:
+            if cjk and m["digits"]:
+                if m.start("digits") < cjk_end:
+                    continue  # phần sau của "1億2000万", đã tính
+                read = _cjk_number(text, m.start("digits"))
+                if read and not (len(m["digits"]) == 1 and GENERATION.match(text, m.start("digits"))):
+                    found.extend(read[0])
+                    cjk_end = read[1]
+                    continue
             if m["digits"] and not m["sign"] and _inside_name(text, m.start("digits"), m.end("digits")):
                 continue
             values, scale, unit = _read_number(m, lang)

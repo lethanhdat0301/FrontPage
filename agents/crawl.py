@@ -234,13 +234,13 @@ def run(week: str, llm, *, limit: int = 50, add=(), replay: bool = False, force:
 
     def search(candidate: dict) -> str | None:
         try:
-            found = _search(candidate, week, llm, trusted, official, community)
+            found = _search(candidate, week, llm, readable, official, community)
         except STOP_THE_RUN:
             raise
         except LLMError as exc:
             return f"Không tìm thêm được nguồn cho \"{candidate['docs'][0]['title']}\": {exc}"
         # Trang ngoài cả hai danh sách không được dùng, nên không tải về và không tốn tiền kiểm chứng.
-        independent = [a for a in found["articles"] if check.is_trusted(a["url"], trusted)]
+        independent = [a for a in found["articles"] if check.is_trusted(a["url"], readable)]
         announced = [a for a in found["articles"] if a not in independent and check.is_trusted(a["url"], official)]
         talked = [a for a in found["articles"] if a not in independent + announced and check.is_trusted(a["url"], community)]
         candidate["search"] = {"returned": len(found["articles"]),
@@ -250,6 +250,8 @@ def run(week: str, llm, *, limit: int = 50, add=(), replay: bool = False, force:
         return None
 
     trusted, official, community = check.load_trusted(), check.load_official(), check.load_community()
+    # Bài do bộ thu thập lấy về từ các trang này vẫn được tính. Chỉ bước tìm thêm là không lấy, vì chương trình không mở được trang.
+    readable = {site for site in trusted if not check.is_trusted(f"https://{site}/", check.load_unreadable())}
     lonely = [c for c in candidates if c["kind"] in ("news", "manual") and len({d["org"] for d in c["docs"]}) == 1]
     with ThreadPoolExecutor(max_workers=4) as pool:
         warnings += [w for w in pool.map(search, lonely) if w]
