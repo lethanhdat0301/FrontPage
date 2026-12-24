@@ -180,6 +180,37 @@ class RunTest(Folder):
         self.assertEqual(candidate["search"], {"returned": 3, "outside_trusted": 2})
         self.assertEqual(self.fetched, ["https://c.example.com/bai", "https://www.reuters.com/2"])
 
+    def test_search_is_told_which_sites_are_official(self):
+        self.run_week([item("c")], [pick("c")])
+        asked = self.model.asked[1]["user"]
+        independent, _, official = asked.partition("Trang chính thức")
+        self.assertIn("reuters.com", independent)
+        self.assertNotIn("openai.com", independent)
+        for site in ("openai.com", "anthropic.com", "fpt.com"):
+            self.assertIn(site, official)
+
+    def test_official_page_from_search_is_kept_as_rank_d(self):
+        def found(url, publisher):
+            return {"url": url, "publisher": publisher, "title": "T", "published_date": None}
+        search = {"articles": [found("https://openai.com/news/voyager", "OpenAI"), found("https://www.anthropic.com/news/x", "Anthropic"),
+                               found("https://www.reuters.com/2", "Reuters"), found("https://gbhackers.com/1", "GBHackers")]}
+        candidate = self.candidate(self.run_week([item("c")], [pick("c")], search), "c")
+        # Bài của báo đứng trước, và chỉ lấy một bài công bố gốc.
+        self.assertEqual([(d["url"], d["rank"], d["org"]) for d in candidate["docs"] if d["found_by"] == "search"],
+                         [("https://www.reuters.com/2", "?", "Reuters"), ("https://openai.com/news/voyager", "D", "OpenAI")])
+        self.assertEqual(candidate["search"], {"returned": 4, "outside_trusted": 1})
+
+    def test_community_page_from_search_is_kept_as_rank_e_after_the_others(self):
+        def found(url, publisher):
+            return {"url": url, "publisher": publisher, "title": "T", "published_date": None}
+        search = {"articles": [found("https://simonwillison.net/2026/x", "Simon Willison"), found("https://news.ycombinator.com/item?id=1", "Hacker News"),
+                               found("https://openai.com/news/voyager", "OpenAI"), found("https://www.reuters.com/2", "Reuters")]}
+        candidate = self.candidate(self.run_week([item("c")], [pick("c")], search), "c")
+        self.assertEqual([(d["url"], d["rank"]) for d in candidate["docs"] if d["found_by"] == "search"],
+                         [("https://www.reuters.com/2", "?"), ("https://openai.com/news/voyager", "D"), ("https://simonwillison.net/2026/x", "E")])
+        self.assertEqual(candidate["search"], {"returned": 4, "outside_trusted": 0})
+        self.assertIn("simonwillison.net", self.model.asked[1]["user"].partition("Bản tin, blog cá nhân")[2])
+
     def test_broken_link_from_search_does_not_stop_the_run(self):
         search = {"articles": [{"url": "http://[::1", "publisher": "P", "title": "T", "published_date": None}]}
         candidate = self.candidate(self.run_week([item("c")], [pick("c")], search), "c")

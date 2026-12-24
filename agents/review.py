@@ -29,7 +29,9 @@ def _evidence(ids: list[str], claims: dict[str, dict], docs: dict[str, dict]) ->
         lines.append(f"  - **{LABELS[claim['label']]}**: {_plain(claim['text'])}")
         for entry, (quote, doc) in zip(claim["evidence"], summarize.quoted_docs(claim, docs)):
             who = f", thuật lại lời {_plain(entry['stated_by'])}" if entry.get("stated_by") else ""
-            lines.append(f"    - \"{_plain(quote)}\" ({_link(doc['source'], doc['url'])}{who})")
+            # Bảng nguồn của QACI coi hạng E là nơi phát hiện tin, nên người duyệt cần thấy câu nào dựa vào đó.
+            weak = ", nguồn hạng E, chỉ nên dùng để phát hiện tin" if doc["rank"] == "E" else ""
+            lines.append(f"    - \"{_plain(quote)}\" ({_link(doc['source'], doc['url'])}{who}{weak})")
     return lines
 
 

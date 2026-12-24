@@ -1,0 +1,9 @@
+[
+  "openai.com", "anthropic.com", "deepmind.google", "research.google", "quantumai.google", "cloud.google.com", "ai.meta.com",
+  "microsoft.com", "nvidia.com", "ibm.com", "aws.amazon.com", "qwen.ai", "quantinuum.com",
+  "modelcontextprotocol.io", "a2a-protocol.org", "langchain.com", "llamaindex.ai", "crewai.com",
+  "talosintelligence.com", "unit42.paloaltonetworks.com", "securelist.com",
+  "a16z.com", "mckinsey.com", "gartner.com", "stateof.ai", "thequantuminsider.com", "quantumcomputingreport.com",
+  "fpt.com", "vinasa.org.vn", "arxiv.org", "openreview.net",
+  "github.com/sierra-research/tau-bench", "huggingface.co/deepseek-ai"
+]

@@ -14,6 +14,9 @@ import numcheck
 
 QUOTE_MIN_CHARS = 20
 QUOTE_MIN_WORDS = 4
+NOT_INDEPENDENT = ("D", "E")  # hạng nguồn không bao giờ được đếm là nguồn độc lập
+QUOTE_MIN_CJK = 10  # tiếng Nhật, Trung, Hàn không có dấu cách giữa các từ, nên đếm chữ thay cho đếm từ
+CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 LEVEL = {"xac_minh": "cao", "mot_nguon": "trung_binh", "theo_cong_bo": "trung_binh",
          "mau_thuan": "thap", "khong_co_nguon": "thap"}
 CONFIDENCE_ORDER = ("thap", "trung_binh", "cao")
@@ -31,16 +34,21 @@ def _normalize(text: str) -> str:
 _SCALE_NEXT = re.compile(rf"\w|[.,]\d|\s*%|[\s-]*(?:percent|per cent|phần trăm|{'|'.join(numcheck.SCALES)})\b")
 
 
+def _wordy(ch: str) -> bool:
+    """Chữ cái hoặc chữ số của một từ viết liền. Chữ Nhật, Trung, Hàn đứng sát nhau mà vẫn là các từ riêng."""
+    return bool(ch) and (ch.isalnum() or ch == "_") and not CJK.match(ch)
+
+
 def _whole(text: str, start: int, end: int) -> bool:
     """Đoạn khớp không được cắt ngang một từ hay con số: "3,000%" không phải là "13,000%", "$2" không phải "$2 billion"."""
     before, after = text[:start][-4:], text[end:end + 20]
-    if text[start].isalnum() and (re.search(r"\w$", before) or (text[start].isdigit() and re.search(r"\d[.,]$", before))):
+    if _wordy(text[start]) and (_wordy(before[-1:]) or (text[start].isdigit() and re.search(r"\d[.,]$", before))):
         return False
     if text[start] == "$" and re.search(r"[a-z]$", before) and not re.search(r"\bus$", before):  # NT$, HK$
         return False
     if text[end - 1].isdigit():
         return not _SCALE_NEXT.match(after)
-    return not (text[end - 1].isalnum() and re.match(r"\w", after))
+    return not (_wordy(text[end - 1]) and _wordy(after[:1]))
 
 
 def quote_ok(quote: str, doc: dict) -> bool:
@@ -49,7 +57,10 @@ def quote_ok(quote: str, doc: dict) -> bool:
     Bài tìm thêm chỉ được trích phần chữ do code tải về, vì tiêu đề của nó là do model viết ra.
     """
     needle = _normalize(quote).strip(" .,;:!?\"'…-")
-    if len(needle) < QUOTE_MIN_CHARS or len(needle.split()) < QUOTE_MIN_WORDS:
+    if CJK.search(needle):
+        if len(CJK.findall(needle)) < QUOTE_MIN_CJK:
+            return False
+    elif len(needle) < QUOTE_MIN_CHARS or len(needle.split()) < QUOTE_MIN_WORDS:
         return False
     for part in ("fulltext",) if doc["found_by"] == "search" else ("title", "summary", "fulltext"):
         text = _normalize(doc.get(part) or "")
@@ -67,17 +78,37 @@ def doc_lang(doc: dict) -> str:
 
 # ---------- Nguồn độc lập ----------
 
+def _load_sites(name: str) -> set[str]:
+    return set(json.loads((Path(__file__).resolve().parent / name).read_text(encoding="utf-8")))
+
+
 def load_trusted() -> set[str]:
-    path = Path(__file__).resolve().parent / "trusted_publishers.json"
-    return set(json.loads(path.read_text(encoding="utf-8")))
+    """Báo, cơ quan và tạp chí (hạng A, B, C): bài ở đây được tính là một nguồn độc lập."""
+    return _load_sites("trusted_publishers.json")
+
+
+def load_community() -> set[str]:
+    """Bản tin, blog cá nhân, cộng đồng, bảng xếp hạng (hạng E): chủ yếu để phát hiện tin, không tính là nguồn độc lập."""
+    return _load_sites("community_sources.json")
+
+
+def load_official() -> set[str]:
+    """Trang của hãng, hiệp hội, quỹ, công ty tư vấn và kho paper (hạng D): lấy công bố gốc ở đây, không tính là nguồn độc lập."""
+    return _load_sites("official_sources.json")
 
 
 def is_trusted(url: str, trusted: set[str]) -> bool:
+    """Trang của `url` có trong danh sách không. Mục có đường dẫn ("github.com/trending") chỉ khớp phần đó của trang."""
     try:
-        host = (urlsplit(url).hostname or "").lower()
+        parts = urlsplit(url)
+        host, path = (parts.hostname or "").lower(), parts.path.lower().rstrip("/") + "/"
     except ValueError:  # link hỏng, thường do model chép sai
         return False
-    return any(host == domain or host.endswith("." + domain) for domain in trusted)
+    for entry in trusted:
+        domain, _, under = entry.lower().partition("/")
+        if (host == domain or host.endswith("." + domain)) and path.startswith(f"/{under}/" if under else "/"):
+            return True
+    return False
 
 
 # Chữ hay đi kèm tên báo mà không phân biệt báo này với báo khác. Viết không dấu.
@@ -97,13 +128,16 @@ def _name_words(name: str) -> frozenset[str]:
 
 
 def _counts(doc: dict, trusted: set[str]) -> bool:
-    """Bài tìm thêm ngoài danh sách tin cậy chỉ để tham khảo."""
-    return doc["found_by"] != "search" or is_trusted(doc["url"], trusted)
+    """Bài tìm thêm chỉ được dùng khi ở trang tin cậy, trang chính thức (hạng D) hoặc trang bản tin, cộng đồng (hạng E)."""
+    return doc["found_by"] != "search" or doc["rank"] in NOT_INDEPENDENT or is_trusted(doc["url"], trusted)
 
 
-def own_word(entry: dict) -> bool:
-    """Câu trích là lời của chính bên được nói tới: bài do họ đăng, hoặc bài báo chỉ thuật lại lời họ."""
-    return bool(entry.get("self_reported") or entry.get("stated_by"))
+def own_word(entry: dict, doc: dict) -> bool:
+    """Câu trích là lời của chính bên được nói tới: bài do họ đăng, hoặc bài báo chỉ thuật lại lời họ.
+
+    Nguồn hạng D và E luôn là lời của bên đăng, dù model có đánh dấu hay không.
+    """
+    return bool(entry.get("self_reported") or entry.get("stated_by") or doc["rank"] in NOT_INDEPENDENT)
 
 
 def count_independent(evidence: list[dict], docs: dict[str, dict], trusted: set[str]) -> int:
@@ -144,7 +178,7 @@ def count_independent(evidence: list[dict], docs: dict[str, dict], trusted: set[
         for b in names:
             if a[1] < b[1]:
                 join(a, b)
-    own_words = {find(("doc", e["doc_id"])) for e in counted if own_word(e)}
+    own_words = {find(("doc", e["doc_id"])) for e in counted if own_word(e, docs[e["doc_id"]])}
     return len({find(("doc", e["doc_id"])) for e in counted} - own_words)
 
 
@@ -172,10 +206,10 @@ def label_claim(claim: dict, docs: dict[str, dict], trusted: set[str]) -> dict:
             label = "xac_minh"
         elif independent == 1:
             label = "mot_nguon"
-        elif any(own_word(e) and _counts(docs[e["doc_id"]], trusted) for e in evidence):
+        elif any(own_word(e, docs[e["doc_id"]]) and _counts(docs[e["doc_id"]], trusted) for e in evidence):
             label = "theo_cong_bo"
         else:
-            label = "khong_co_nguon"  # chỉ có trên trang ngoài danh sách tin cậy
+            label = "khong_co_nguon"  # chỉ có trên trang ngoài cả hai danh sách
     return {**claim, "evidence": evidence, "conflicts": conflicts, "label": label,
             "rejected_quotes": rejected, "missing_numbers": missing}
 

@@ -38,6 +38,18 @@ class QuoteTest(unittest.TestCase):
         self.assertFalse(check.quote_ok("3,000%", d))
         self.assertFalse(check.quote_ok("", d))
 
+    def test_japanese_and_chinese_quotes_have_no_spaces(self):
+        page = "富士通は12月22日、生成AIを活用した新しい開発支援サービスを日本国内で開始すると発表した。料金は月額3,000円からとなる。"
+        d = doc("d1", "ITmedia", text=page)
+        self.assertTrue(check.quote_ok("生成AIを活用した新しい開発支援サービスを日本国内で開始すると発表した", d))
+        self.assertTrue(check.quote_ok("料金は月額3,000円からとなる", d))
+        self.assertFalse(check.quote_ok("発表した", d))                      # quá ngắn
+        self.assertFalse(check.quote_ok("料金は月額3,000円からとなり、来年は値上げする", d))  # không có trong bài
+
+    def test_japanese_quote_cannot_cut_a_number(self):
+        d = doc("d1", "ITmedia", text="新サービスの料金は月額13,000円からとなる見込みだ。")
+        self.assertFalse(check.quote_ok("3,000円からとなる見込みだ", d))
+
     def test_curly_quotes_and_dashes_do_not_matter(self):
         d = doc("d1", "A", text="The company\u2019s chief said \u201cwe are ready\u201d \u2014 again.")
         self.assertTrue(check.quote_ok('The company\'s chief said "we are ready" - again', d))
@@ -122,6 +134,21 @@ class IndependentTest(unittest.TestCase):
     def test_trusted_list_file_loads(self):
         self.assertIn("reuters.com", check.load_trusted())
 
+    def test_trusted_list_follows_the_qaci_source_grades(self):
+        # Danh sách "Nguồn tin theo lab QACI": hạng A, B, C làm căn cứ được; hạng D là lời của hãng, hạng E chỉ để phát hiện tin.
+        trusted = check.load_trusted()
+        for url in ("https://www.cisa.gov/news", "https://nvd.nist.gov/vuln/detail/x", "https://csrc.nist.gov/projects/pqc",
+                    "https://baochinhphu.vn/a.htm", "https://e.vnexpress.net/news/a", "https://vietnamnet.vn/a", "https://asia.nikkei.com/a",
+                    "https://www.itmedia.co.jp/news/a", "https://therecord.media/a", "https://www.darkreading.com/a",
+                    "https://www.nature.com/articles/x", "https://journals.aps.org/prxquantum/x", "https://physicsworld.com/a/x"):
+            with self.subTest(url):
+                self.assertTrue(check.is_trusted(url, trusted))
+        for url in ("https://openai.com/news/x", "https://www.anthropic.com/news/x", "https://fpt.com/vi/tin-tuc/x",
+                    "https://thequantuminsider.com/x", "https://simonwillison.net/x", "https://news.ycombinator.com/item",
+                    "https://www.gartner.com/x", "https://arxiv.org/abs/1", "https://www.nikkei.com/x", "https://www.stanford.edu/x"):
+            with self.subTest(url):
+                self.assertFalse(check.is_trusted(url, trusted))
+
 
 class LabelTest(unittest.TestCase):
     TEXT_VI = "Cuộc gọi ứng cứu tăng 3.000% trong tháng 12"
@@ -179,6 +206,75 @@ class ConfidenceTest(unittest.TestCase):
         for labels, sponsored, expected in cases:
             with self.subTest(labels):
                 self.assertEqual(check.candidate_confidence([{"label": x} for x in labels], sponsored), expected)
+
+
+class OfficialSourceTest(unittest.TestCase):
+    """Nguồn hạng D (trang của hãng, hiệp hội, quỹ, công ty tư vấn): trích được, nhưng không bao giờ là nguồn độc lập."""
+
+    def label(self, *all_docs, evidence):
+        return check.label_claim(claim("Emergency calls rose 3.000% in December", evidence), docs(*all_docs), {"reuters.com"})["label"]
+
+    def blog(self, doc_id, **kw):
+        return doc(doc_id, "OpenAI", rank="D", found_by="search", url="https://openai.com/news/x", **kw)
+
+    def test_official_page_alone_is_the_companys_word(self):
+        self.assertEqual(self.label(self.blog("d1"), evidence=[ev("d1")]), "theo_cong_bo")
+
+    def test_official_page_does_not_confirm_a_newspaper(self):
+        self.assertEqual(self.label(doc("d1", "Báo A"), self.blog("d2"), evidence=[ev("d1"), ev("d2")]), "mot_nguon")
+
+    def test_two_official_pages_are_still_not_verified(self):
+        other = doc("d2", "Gartner", rank="D", found_by="search", url="https://www.gartner.com/x")
+        self.assertEqual(self.label(self.blog("d1"), other, evidence=[ev("d1"), ev("d2")]), "theo_cong_bo")
+
+    def test_collected_rank_d_source_needs_no_flag_from_the_model(self):
+        feed = doc("d2", "Google DeepMind", rank="D")
+        self.assertEqual(self.label(doc("d1", "Báo A"), feed, evidence=[ev("d1"), ev("d2")]), "mot_nguon")
+
+    def test_searched_page_on_neither_list_is_still_no_source(self):
+        stray = doc("d1", "Blog", rank="?", found_by="search", url="https://blog.example/x")
+        self.assertEqual(self.label(stray, evidence=[ev("d1", self_reported=True)]), "khong_co_nguon")
+
+    def test_newsletter_or_community_page_is_never_independent_either(self):
+        post = doc("d2", "Simon Willison", rank="E", found_by="search", url="https://simonwillison.net/2026/x")
+        self.assertEqual(self.label(post, evidence=[ev("d2")]), "theo_cong_bo")
+        self.assertEqual(self.label(doc("d1", "Báo A"), post, evidence=[ev("d1"), ev("d2")]), "mot_nguon")
+        self.assertEqual(self.label(self.blog("d1"), post, evidence=[ev("d1"), ev("d2")]), "theo_cong_bo")
+
+    def test_list_entry_with_a_path_matches_only_that_part_of_the_site(self):
+        sites = {"github.com/sierra-research/tau-bench", "tldr.tech/ai", "openai.com"}
+        for url in ("https://github.com/sierra-research/tau-bench", "https://github.com/Sierra-Research/tau-bench/blob/main/README.md",
+                    "https://www.tldr.tech/ai/2026-12-22", "https://tldr.tech/ai?x=1", "https://openai.com/news/x"):
+            with self.subTest(url):
+                self.assertTrue(check.is_trusted(url, sites))
+        for url in ("https://github.com/sierra-research/other", "https://github.com/sierra-research/tau-bench-2", "https://github.com/",
+                    "https://tldr.tech/crypto", "https://tldr.tech/airdrop", "https://evil.io/github.com/sierra-research/tau-bench"):
+            with self.subTest(url):
+                self.assertFalse(check.is_trusted(url, sites))
+
+    def test_community_list_file(self):
+        community, official, trusted = check.load_community(), check.load_official(), check.load_trusted()
+        self.assertEqual((community & official, community & trusted), (set(), set()))
+        for url in ("https://simonwillison.net/2026/x", "https://news.ycombinator.com/item?id=1", "https://huggingface.co/papers/2612.1",
+                    "https://github.com/trending", "https://www.deeplearning.ai/the-batch/issue-1", "https://scottaaronson.blog/?p=1"):
+            with self.subTest(url):
+                self.assertTrue(check.is_trusted(url, community))
+        for url in ("https://huggingface.co/deepseek-ai/x", "https://github.com/sierra-research/tau-bench"):
+            with self.subTest(url):
+                self.assertTrue(check.is_trusted(url, official))
+                self.assertFalse(check.is_trusted(url, community))
+        self.assertFalse(check.is_trusted("https://github.com/someone/repo", community | official | trusted))
+
+    def test_official_list_file(self):
+        official, trusted = check.load_official(), check.load_trusted()
+        self.assertEqual(official & trusted, set())
+        for url in ("https://openai.com/news/x", "https://www.anthropic.com/news/x", "https://blogs.nvidia.com/x", "https://fpt.com/vi/x",
+                    "https://www.microsoft.com/en-us/security/blog/x", "https://www.gartner.com/x", "https://thequantuminsider.com/x"):
+            with self.subTest(url):
+                self.assertTrue(check.is_trusted(url, official))
+        for url in ("https://simonwillison.net/x", "https://news.ycombinator.com/item", "https://www.reuters.com/x", "https://github.com/x"):
+            with self.subTest(url):
+                self.assertFalse(check.is_trusted(url, official))
 
 
 if __name__ == "__main__":

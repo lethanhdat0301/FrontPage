@@ -183,16 +183,18 @@ def _doc(number: int, item: dict) -> dict:
             "fulltext": "", "fulltext_status": "feed_only" if item["source"] == "CISA KEV" else "failed", "error": None}
 
 
-def _search(candidate: dict, week: str, llm, trusted: set[str]) -> dict:
+def _search(candidate: dict, week: str, llm, trusted: set[str], official: set[str], community: set[str]) -> dict:
     start, end = collect.week_bounds(week)
     known = "\n".join(f"- {d['source']} ({d['published_date']}): {d['title']}\n  {d['summary']}\n  {d['url']}" for d in candidate["docs"])
     # Danh sách lấy từ đúng file mà bước kiểm chứng dùng để đếm nguồn, để prompt và code không lệch nhau.
     user = (f"Tuần {start:%Y-%m-%d} đến {end - timedelta(days=1):%Y-%m-%d}. Các bài đã có về sự kiện:\n" + as_data("bai_da_co", known)
-            + "\n\nCác trang được tính là nguồn độc lập:\n" + ", ".join(sorted(trusted)))
+            + "\n\nCác trang được tính là nguồn độc lập:\n" + ", ".join(sorted(trusted))
+            + "\n\nTrang chính thức của hãng và tổ chức (lấy công bố gốc, không tính là nguồn độc lập):\n" + ", ".join(sorted(official))
+            + "\n\nBản tin, blog cá nhân và cộng đồng (chỉ để tham khảo, không tính là nguồn độc lập):\n" + ", ".join(sorted(community)))
     return llm.ask(f"search-{candidate['id']}", load_prompt("search"), user, SEARCH_SCHEMA, effort="low", search_uses=EXTRA_SOURCES)
 
 
-def _add_found(candidate: dict, articles: list[dict], allowed) -> None:
+def _add_found(candidate: dict, articles: list[dict], allowed, official: set[str] = frozenset(), community: set[str] = frozenset()) -> None:
     sites = {_site(d["url"]) for d in candidate["docs"]}
     added = 0
     for article in articles:
@@ -204,7 +206,8 @@ def _add_found(candidate: dict, articles: list[dict], allowed) -> None:
         candidate["docs"].append({
             "doc_id": f"d{len(candidate['docs']) + 1}", "item_id": None, "url": article["url"], "title": article["title"],
             "summary": "", "published_date": article["published_date"], "source": article["publisher"],
-            "org": article["publisher"], "rank": "?", "found_by": "search", "arxiv_id": None,
+            "org": article["publisher"], "rank": "D" if check.is_trusted(article["url"], official) else "E" if check.is_trusted(article["url"], community) else "?",
+            "found_by": "search", "arxiv_id": None,
             "fulltext": "", "fulltext_status": "failed", "error": None})
 
 
@@ -231,25 +234,29 @@ def run(week: str, llm, *, limit: int = 50, add=(), replay: bool = False, force:
 
     def search(candidate: dict) -> str | None:
         try:
-            found = _search(candidate, week, llm, trusted)
+            found = _search(candidate, week, llm, trusted, official, community)
         except STOP_THE_RUN:
             raise
         except LLMError as exc:
             return f"Không tìm thêm được nguồn cho \"{candidate['docs'][0]['title']}\": {exc}"
-        # Trang ngoài danh sách không được tính là nguồn, nên không tải về và không tốn tiền kiểm chứng.
-        outside = [a for a in found["articles"] if not check.is_trusted(a["url"], trusted)]
-        candidate["search"] = {"returned": len(found["articles"]), "outside_trusted": len(outside)}
-        _add_found(candidate, [a for a in found["articles"] if a not in outside], is_public_url)
+        # Trang ngoài cả hai danh sách không được dùng, nên không tải về và không tốn tiền kiểm chứng.
+        independent = [a for a in found["articles"] if check.is_trusted(a["url"], trusted)]
+        announced = [a for a in found["articles"] if a not in independent and check.is_trusted(a["url"], official)]
+        talked = [a for a in found["articles"] if a not in independent + announced and check.is_trusted(a["url"], community)]
+        candidate["search"] = {"returned": len(found["articles"]),
+                               "outside_trusted": len(found["articles"]) - len(independent) - len(announced) - len(talked)}
+        # Bài của báo đứng trước. Công bố gốc và bản tin mỗi loại chỉ lấy một bài, để không chiếm chỗ của nguồn độc lập.
+        _add_found(candidate, independent + announced[:1] + talked[:1], is_public_url, official, community)
         return None
 
-    trusted = check.load_trusted()
+    trusted, official, community = check.load_trusted(), check.load_official(), check.load_community()
     lonely = [c for c in candidates if c["kind"] in ("news", "manual") and len({d["org"] for d in c["docs"]}) == 1]
     with ThreadPoolExecutor(max_workers=4) as pool:
         warnings += [w for w in pool.map(search, lonely) if w]
     kept = sum(d["found_by"] == "search" for c in lonely for d in c["docs"])
     outside = sum(c.get("search", {}).get("outside_trusted", 0) for c in lonely)
     LOG.info(f"Đã tìm thêm nguồn cho {len(lonely)} ứng viên chỉ có một tổ chức đưa tin: nhận {kept} bài, "
-             f"bỏ {outside} bài ở trang ngoài danh sách tin cậy.")
+             f"bỏ {outside} bài ở trang ngoài danh sách.")
 
     def fill(doc: dict) -> None:
         saved = old.get(doc["url"])

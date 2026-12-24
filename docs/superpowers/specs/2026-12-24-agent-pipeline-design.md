@@ -240,4 +240,12 @@ Lần chạy thật tuần 2026-W52 (94 lời gọi, 13,07 USD, bản nháp 12 t
 
 Thêm hai công cụ không gọi Claude: `run_week.py relabel` gắn nhãn lại kết quả kiểm chứng đã lưu, và `evaluate.py` in bảng điểm từng bước, có thể so với điểm đã lưu.
 
-Chưa làm: câu trích tiếng Nhật, tiếng Trung không có dấu cách vẫn bị coi là quá ngắn (1 trong 792 câu trích của W52).
+Lần chạy thứ hai của W52 (cùng ngày, 14,10 USD) cho thấy thêm sáu kiểu báo nhầm số, đã sửa: ngày viết bằng dấu chấm trong câu trích tiếng Việt ("21.12"), "5G" và "3D", "pair", "either", "tri-", "một tỷ lệ", và "861 lần" khi là đếm số lần chứ không phải gấp mấy lần. Sau khi gắn nhãn lại, còn 1 khẳng định bị báo thiếu số, và là báo đúng.
+
+Danh sách trang tin cậy tăng từ 24 lên 55 tên miền, lấy các nguồn hạng A, B, C trong bảng "Nguồn tin theo lab" của QACI (bản ngày 24/12/2026). OpenReview không vào danh sách vì hạng của nó tùy từng paper. Câu trích tiếng Nhật, Trung, Hàn nay được đếm theo chữ thay cho đếm từ, vì danh sách có báo tiếng Nhật.
+
+Nguồn hạng D của bảng đó nằm ở file thứ hai, `agents/official_sources.json` (31 tên miền: trang của hãng, hiệp hội, quỹ, công ty tư vấn, arXiv, OpenReview). Bước tìm thêm nguồn được trả về tối đa một bài công bố gốc ở các trang này, xếp sau bài của báo, và ghi `rank` là "D". Code coi mọi câu trích từ bài hạng D là lời của bên đăng, kể cả bài do bộ thu thập lấy về và kể cả khi model không đánh dấu `self_reported`: không được đếm là nguồn độc lập, nhãn cao nhất là `theo_cong_bo`. Gắn nhãn lại W52 theo quy tắc này không đổi nhãn nào.
+
+Theo yêu cầu của người dùng, nguồn hạng E (bản tin, blog cá nhân, cộng đồng, bảng xếp hạng; 19 mục) cũng được nhận, ở `agents/community_sources.json`, với cùng quy tắc như hạng D và `rank` là "E". Bảng của QACI ghi hạng E "chỉ để phát hiện tin, không trích dẫn", nên báo cáo duyệt đánh dấu từng câu trích lấy từ nguồn hạng E để người duyệt quyết định. Mục danh sách có thể kèm đường dẫn (`github.com/sierra-research/tau-bench`, `huggingface.co/papers`) và khi đó chỉ khớp phần đó của trang.
+
+Chưa làm: ghi chú "tin về FPT trên VnExpress cần thêm một nguồn khác xác nhận" của bảng nguồn chưa có trong code. Độ tin cậy của tin lấy nhãn thấp nhất trong các khẳng định được dùng, nên cả 12 tin của hai lần chạy đều ra "Trung bình". Bước tìm thêm nguồn tốn 7,17 USD cho 27 lời gọi, 20 lời gọi không trả về bài nào.

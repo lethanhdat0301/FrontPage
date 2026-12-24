@@ -76,11 +76,19 @@ Các agent không bao giờ ghi vào bản biên tập chính thức hay trang w
 | Mâu thuẫn | Các nguồn nói trái nhau, không đưa vào bản nháp |
 | Không có nguồn | Câu trích hoặc con số không khớp bài gốc, hoặc chỉ có trên trang ngoài danh sách tin cậy. Không đưa vào bản nháp |
 
-Bài dẫn lại nhau, bài cùng tổ chức, và cùng một paper trên arXiv với Hugging Face chỉ tính là một nguồn. Nhiều báo cùng thuật lại lời một công ty thì vẫn là lời của công ty đó, không phải nhiều nguồn. Bước tìm thêm trên web chỉ nhận bài ở các trang trong `agents/trusted_publishers.json`; muốn thêm bớt trang thì sửa file đó, prompt tự dùng theo.
+Bài dẫn lại nhau, bài cùng tổ chức, và cùng một paper trên arXiv với Hugging Face chỉ tính là một nguồn. Nhiều báo cùng thuật lại lời một công ty thì vẫn là lời của công ty đó, không phải nhiều nguồn. Bước tìm thêm trên web chỉ nhận bài ở các trang trong `agents/trusted_publishers.json`; muốn thêm bớt trang thì sửa file đó, prompt tự dùng theo. Ba file danh sách theo bảng "Nguồn tin theo lab" của QACI:
+
+| File | Gồm | Bài ở đây được dùng thế nào |
+| --- | --- | --- |
+| `agents/trusted_publishers.json` | Hạng A, B, C: báo, cơ quan nhà nước, tạp chí bình duyệt | Tính là một nguồn độc lập |
+| `agents/official_sources.json` | Hạng D: trang của hãng, hiệp hội, quỹ đầu tư, công ty tư vấn, kho paper | Lấy công bố gốc để trích nguyên văn, luôn ghi "Theo công bố", không bao giờ tính là nguồn độc lập |
+| `agents/community_sources.json` | Hạng E: bản tin, blog cá nhân, cộng đồng, bảng xếp hạng | Như hạng D, và báo cáo duyệt ghi thêm "nguồn hạng E, chỉ nên dùng để phát hiện tin" cạnh câu trích |
+
+Mỗi sự kiện lấy tối đa một bài hạng D và một bài hạng E, xếp sau các bài của báo. Một mục trong danh sách có thể ghi kèm đường dẫn, ví dụ `github.com/trending`: khi đó chỉ phần đó của trang được nhận.
 
 **Con số chỉ được trích, không được tính.** Bài viết "tăng 3,000%" thì bản nháp viết "tăng 3.000%", không viết "31 lần". Tin nào có số không nằm trong câu trích, kể cả số viết bằng chữ, được trả lại cho Claude sửa một lần. Vẫn sai thì tin đó nằm ở mục "Cần người sửa" của báo cáo.
 
-Ngày tháng và số trong tên sản phẩm cũng được dò như con số. Chữ số dính liền trong tên như "W3C" thì không.
+Ngày tháng và số trong tên sản phẩm cũng được dò như con số. Chữ số dính liền trong tên như "W3C", "5G" thì không.
 
 Code chỉ biết câu trích có thật và con số có khớp. Câu tiếng Việt có nói đúng ý câu trích không thì người duyệt phải đọc. Phần "vì sao quan trọng" và "FPT nên làm gì" là nhận định của máy, viết dựa trên mô tả FPT trong `agents/prompts/fpt_context.md`. QACI nên đọc và sửa file đó cho đúng; đừng ghi con số vào đó.
 
@@ -104,7 +112,7 @@ Sửa prompt của bước nào thì lần chạy sau trả tiền lại cho bư
 
 ### Chi phí, demo và hẹn giờ
 
-- **Chi phí:** lần chạy thật tuần 2026-W52 hết 13,07 USD (chọn tin 1,03; tìm thêm nguồn 6,30; kiểm chứng 4,83; viết 0,90). Chạm trần thì dừng và giữ phần đã xong, chạy lại sẽ làm tiếp và không trả tiền lại cho phần cũ.
+- **Chi phí:** hai lần chạy thật tuần 2026-W52 hết 13,07 và 14,10 USD. Lần sau: chọn tin 1,02; tìm thêm nguồn 7,17; kiểm chứng 4,53; viết 1,38. Bước tìm thêm nguồn tốn nhất mà chỉ mang về 9 bài. Chạm trần thì dừng và giữ phần đã xong, chạy lại sẽ làm tiếp và không trả tiền lại cho phần cũ.
 - **Demo không cần mạng:** sau một lần chạy thật ra được bản nháp, `python agents/run_week.py all --replay` phát lại lần đó từ `data/recording/` và `data/llm-cache/`. Bước chọn tin và tải trang lấy từ bản ghi, bước kiểm chứng và viết bài chạy lại bằng câu trả lời đã lưu. Sau khi sửa prompt hoặc chạy `--force`, hãy chạy trọn `all` một lần rồi mới demo.
 - **Hẹn giờ:** dùng Task Scheduler của Windows chạy `collect.py` mỗi ngày và `run_week.py all` tối chủ nhật, để sáng thứ 2 còn thời gian duyệt.
 - **Nguồn không lấy được toàn văn** (thử ngày 24/12/2026): BBC, New York Times, PRX Quantum và Nature. Các bài này được kiểm bằng tiêu đề và tóm tắt trong feed. Danh sách từng tuần có trong báo cáo duyệt.

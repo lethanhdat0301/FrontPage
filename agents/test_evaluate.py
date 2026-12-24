@@ -79,6 +79,18 @@ class ScoreTest(Saved):
         store.save("verification", WEEK, saved)
         self.assertEqual(evaluate.score(WEEK)["cau_trich_khong_duoc_tinh"], 16.7)
 
+    def test_official_page_found_by_search_is_usable_and_counted_apart(self):
+        saved = store.load("evidence", WEEK)
+        blog = saved["candidates"][0]["docs"][1]
+        blog.update(url="https://openai.com/news/x", rank="D")
+        store.save("evidence", WEEK, saved)
+        got = evaluate.score(WEEK)
+        self.assertEqual((got["bai_tim_them_dung_duoc"], got["bai_cong_bo_goc"], got["bai_ngoai_danh_sach"]), (66.7, 1, 2))
+        blog.update(url="https://simonwillison.net/x", rank="E")
+        store.save("evidence", WEEK, saved)
+        got = evaluate.score(WEEK)
+        self.assertEqual((got["bai_tim_them_dung_duoc"], got["bai_cong_bo_goc"], got["bai_ban_tin"]), (66.7, 0, 1))
+
     def test_no_draft_and_no_editorial_leave_blanks(self):
         got = evaluate.score(WEEK)
         for key in ("so_tin", "su_kien_lon_bi_bo", "bien_tap_co_trong_ung_vien", "bien_tap_co_trong_ban_nhap"):

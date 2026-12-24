@@ -80,10 +80,13 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(parse("guidance for FY2027", "en"), [num(2027)])
         self.assertEqual(parse("USD2 billion", "en"), [num(2 * 10**9, "USD")])
         self.assertEqual(parse("COVID-19", "en"), [num(19)])
+        self.assertEqual(parse("mạng 5G và màn hình 3D", "vi"), [])
+        self.assertEqual(parse("gói data 5GB, 15G", "vi"), [num(5), num(15)])
 
     def test_attempts_are_counted_not_multiplied(self):
         parse = numcheck.parse_numbers
-        self.assertEqual(parse("10 lần thử mỗi tác vụ", "vi"), [num(10)])
+        self.assertEqual(parse("10 lần thử mỗi tác vụ", "vi"), [num(10, "lần")])
+        self.assertEqual(parse("nhanh hơn khoảng 10 lần", "vi"), [num(10, "x")])
         self.assertEqual(parse("tăng 10 lần", "vi"), [num(10, "x")])
         self.assertEqual(parse(r"up to 30$\times$ speedups", "en"), [num(30, "x")])
         self.assertEqual(parse("up to 30× faster", "en"), [num(30, "x")])
@@ -118,6 +121,36 @@ class MissingTest(unittest.TestCase):
                 ("hồ sơ thành viên của W3C bị coi là đã lộ", "internal databases containing member records were exposed")]:
             with self.subTest(text):
                 self.assertEqual(numcheck.missing_numbers(text, [(quote, "en")]), [])
+
+    def test_false_alarms_from_the_second_real_run(self):
+        for text, quote, lang in [
+                ("Sáng 21/12, tổ hợp G-Campus được khởi công", "Sáng 21.12, Tổ hợp Trung tâm nghiên cứu (G-Campus) được khởi công", "vi"),
+                ("kích hoạt từ ngày 2/12/2026 đến 15/2/2027", "diễn ra từ ngày 2.12.2026 - 15.2.2027 sẽ được tặng gói data", "vi"),
+                ("Thiết bị mạng 5G của Việt Nam đã có đơn hàng từ Ấn Độ", "đồng thời có đơn hàng từ Ấn Độ, Mỹ", "vi"),
+                ("METR đã công bố hai báo cáo mới", "according to a new pair of reports from the nonprofit", "en"),
+                ("bị đánh cắp từ cả hai đợt tấn công", "No stolen secret has been confirmed from either wave.", "en"),
+                ("vòng lặp tự cải thiện đệ quy ba động cơ", "a tri-engine recursive self-improvement loop", "en"),
+                ("một tỷ lệ thắng Pareto dựa trên năm bài kiểm tra", "a strict Pareto win rate built on five representative tests", "en"),
+                ("mô phỏng 861 lần tác nhân AI tìm cách thoát, trong đó 85% không bị chặn",
+                 "it simulated 861 attempts by AI agents to escape, and 85% were not blocked", "en"),
+                ("mô hình được gọi 3 lần mỗi lượt", "the model is called 3 times per turn", "en")]:
+            with self.subTest(text):
+                self.assertEqual(numcheck.missing_numbers(text, [(quote, lang)]), [])
+
+    def test_real_catches_from_the_second_real_run_stay_caught(self):
+        for text, quote, lang in [
+                ("các expert mà hai mô hình dùng chung", "on their overlapping routed experts for that prompt", "en"),
+                ("ngày 21/12", "bản cập nhật 21.13 đã phát hành", "vi"),
+                ("ngày 21/12", "released version 21.12 on Monday", "en"),
+                ("một tỷ người dùng", "a million users", "en"),
+                ("nhanh hơn 30 lần", "tested on 30 machines", "en"),
+                ("mạng 5G phủ 63 tỉnh", "mạng 5G đã phủ nhiều tỉnh", "vi")]:
+            with self.subTest(text):
+                self.assertTrue(numcheck.missing_numbers(text, [(quote, lang)]))
+
+    def test_dotted_date_is_only_read_in_a_quote(self):
+        self.assertEqual(numcheck.parse_numbers("bản 5.12", "vi"), [num("5.12")])
+        self.assertEqual(numcheck.parse_numbers("Sáng 21.12", "vi", quoted=True), [num("21.12"), num(21), num(12, "month")])
 
     def test_real_catches_from_the_first_real_run_stay_caught(self):
         for text, quote in [

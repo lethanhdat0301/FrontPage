@@ -31,7 +31,9 @@ METRICS = [
     ("Chọn tin", "bien_tap_co_trong_ung_vien", "Tin của bản viết tay có trong ứng viên", "%", UP),
     ("Chọn tin", "chi_phi_chon_tin", "Chi phí", "USD", DOWN),
     ("Tìm thêm nguồn", "bai_tim_them", "Bài tìm thêm được giữ lại", "", INFO),
-    ("Tìm thêm nguồn", "bai_tim_them_dung_duoc", "Bài giữ lại vừa mở được vừa ở trang tin cậy", "%", UP),
+    ("Tìm thêm nguồn", "bai_tim_them_dung_duoc", "Bài giữ lại vừa mở được vừa ở trang trong danh sách", "%", UP),
+    ("Tìm thêm nguồn", "bai_cong_bo_goc", "Trong đó là công bố gốc trên trang chính thức", "", INFO),
+    ("Tìm thêm nguồn", "bai_ban_tin", "Trong đó là bản tin, blog cá nhân, cộng đồng", "", INFO),
     ("Tìm thêm nguồn", "bai_ngoai_danh_sach", "Bài Claude trả về ở trang ngoài danh sách", "", DOWN),
     ("Tìm thêm nguồn", "chi_phi_tim_nguon", "Chi phí", "USD", DOWN),
     ("Kiểm chứng", "khang_dinh", "Số khẳng định", "", INFO),
@@ -109,13 +111,15 @@ def score(week: str) -> dict:
     by_id = {c["id"]: c for c in candidates}
 
     found = [d for c in candidates for d in c["docs"] if d["found_by"] == "search"]
-    outside = [d for d in found if not check.is_trusted(d["url"], trusted)]
+    outside = [d for d in found if not check._counts(d, trusted)]
     scores = {
         "ung_vien": len(candidates),
         "linh_vuc_mong_nhat": min((sum(c["field"] == n for c in candidates) for n in range(len(fields))), default=0),
         "bien_tap_co_trong_ung_vien": _covered(editorial, {i for c in candidates for i in c["item_ids"]}),
         "bai_tim_them": len(found),
         "bai_tim_them_dung_duoc": _percent(sum(d["fulltext_status"] == "ok" and d not in outside for d in found), len(found)),
+        "bai_cong_bo_goc": sum(d["rank"] == "D" for d in found),
+        "bai_ban_tin": sum(d["rank"] == "E" for d in found),
         "bai_ngoai_danh_sach": len(outside) + sum(c.get("search", {}).get("outside_trusted", 0) for c in candidates),
     }
 

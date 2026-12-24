@@ -17,7 +17,7 @@ from decimal import Decimal
 @dataclass(frozen=True)
 class Num:
     value: Decimal
-    unit: str  # "", "%", "pp" (điểm phần trăm), "x" (lần), "month", hoặc mã tiền tệ
+    unit: str  # "", "%", "pp" (điểm phần trăm), "x" (gấp mấy lần), "lần" (chưa rõ là đếm hay gấp), "month", hoặc mã tiền tệ
     raw: str = field(compare=False)
 
 
@@ -32,6 +32,8 @@ WORDS = {
            "seventeen": 17, "eighteen": 18, "nineteen": 19, "a": 1, "an": 1, "half": "0.5", "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
            "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
            # Bài tiếng Anh viết "third quarter", "dual-teacher" ở chỗ bản tiếng Việt viết "quý 3", "hai mô hình thầy".
+           # "a pair of reports", "either wave", "tri-engine" là chỗ bản tiếng Việt viết "hai báo cáo", "cả hai đợt", "ba động cơ".
+           "pair": 2, "either": 2, "couple": 2, "twin": 2, "tri": 3,
            "dual": 2, "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8,
            "ninth": 9, "tenth": 10},
 }
@@ -53,7 +55,7 @@ CURRENCY_SIGNS = {"nt$": "TWD", "hk$": "HKD", "s$": "SGD", "a$": "AUD", "c$": "C
 UNITS = [  # xét theo thứ tự, mẫu dài đứng trước
     ("pp", r"điểm phần trăm|điểm\s*%|percentage points?"),
     ("%", r"%|phần trăm|percent\b|per cent\b|pct\b"),
-    ("x", r"lần\b(?!\s+(?:thử|bay|phóng|chạy|gọi|lặp|kiểm|quét)\b)|times\b|fold\b|(?<=\d)x\b|×|\$?\\times\$?"),
+    ("x", r"lần\b|times\b|fold\b|(?<=\d)x\b|×|\$?\\times\$?"),
     ("TWD", r"twd\b|(?:tân )?đài tệ\b|đô la đài loan\b|(?:new )?taiwan(?:ese)? dollars?\b"),
     ("HKD", r"hkd\b|đô la (?:hồng kông|hong kong)\b|hong kong dollars?\b"),
     ("SGD", r"sgd\b|đô la (?:singapore|sing)\b|singapore dollars?\b"),
@@ -87,8 +89,13 @@ def _number_words(lang: str, scales: str) -> str:
     return rf"(?:{tens})[\s-](?:{ones})|{plain}|half(?:\s+an?)?(?=[\s-]+(?:{scales})\b)|an?(?=\s+(?:{scales})\b)"
 
 
+# "tăng 10 lần", "nhanh hơn khoảng 30 lần" là gấp mấy lần. "mô phỏng 861 lần", "10 lần thử" là đếm số lần.
+MULTIPLIER_CUE = re.compile(r"\b(?:gấp|tăng|giảm|hơn|kém|lên|xuống|tới|đến|bằng|vượt)\s+(?:(?:khoảng|gần|hơn|tới|đến|ít nhất|tối đa)\s+)?$", re.IGNORECASE)
+NOT_A_BILLION = r"(?!\s+(?:lệ|số|giá|trọng|suất|phú)\b)"  # "tỷ lệ", "tỷ số", "tỷ giá" không phải là một tỷ
+
+
 def _build(lang: str) -> re.Pattern:
-    scales = _alternatives(SCALES)
+    scales = _alternatives(SCALES).replace("tỷ", "tỷ" + NOT_A_BILLION).replace("tỉ", "tỉ" + NOT_A_BILLION)
     units = "|".join(f"(?P<u{i}>{pattern})" for i, (_, pattern) in enumerate(UNITS)).replace(" ", r"\ ")  # VERBOSE bỏ dấu cách
     return re.compile(rf"""
         (?P<date>(?<![\d/.,])(?P<d1>\d{{1,2}})/(?P<d2>\d{{1,2}})(?:/(?P<year>\d{{4}}))?(?![\d/]))
@@ -152,17 +159,39 @@ def _read_number(m: re.Match, lang: str) -> tuple[list[Decimal], int, str]:
     for word in re.findall(r"\w+", m["scales"] or ""):
         scale *= SCALES[word.lower()]
     unit = next((name for i, (name, _) in enumerate(UNITS) if m[f"u{i}"]), "")
+    if unit == "x" and not m["times"] and m.group().lower().endswith("lần") and not MULTIPLIER_CUE.search(m.string[:m.start()]):
+        unit = "lần"
     return values, scale, unit or sign or ("x" if m["times"] else "")
 
 
-def _inside_name(text: str, start: int) -> bool:
-    """Chữ số dính liền sau chữ cái thuộc về một cái tên: "W3C", "IPv6", "GPT4". Riêng "Q3" là quý 3, "FY2027" là năm tài chính."""
+GENERATION = re.compile(r"\d[GD]\b")
+
+
+def _inside_name(text: str, start: int, end: int) -> bool:
+    """Chữ số dính liền sau chữ cái thuộc về một cái tên: "W3C", "IPv6", "GPT4". Riêng "Q3" là quý 3, "FY2027" là năm tài chính.
+
+    "5G", "3D" cũng là tên của một thế hệ mạng, một kiểu hình, không phải số lượng.
+    """
+    if end - start == 1 and GENERATION.match(text, start):
+        return True
     if start == 0 or not text[start - 1].isalpha():
         return False
     return not re.search(r"\b(?:Q|FY|CY)$", text[:start], re.IGNORECASE)
 
 
-def parse_numbers(text: str, lang: str) -> list[Num]:
+DOTTED_DATE = re.compile(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?")
+
+
+def _dotted_date(digits: str) -> list[Num]:
+    """Một số báo tiếng Việt viết ngày bằng dấu chấm: "21.12", "2.12.2026"."""
+    m = DOTTED_DATE.fullmatch(digits)
+    if not m or not (1 <= int(m[1]) <= 31 and 1 <= int(m[2]) <= 12):
+        return []
+    return [Num(Decimal(m[1]), "", digits), Num(Decimal(m[2]), "month", digits)] + ([Num(Decimal(m[3]), "", digits)] if m[3] else [])
+
+
+def parse_numbers(text: str, lang: str, quoted: bool = False) -> list[Num]:
+    """Các con số trong `text`. `quoted` là khi đọc câu trích tiếng Việt: "21.12" được đọc thêm là ngày 21/12."""
     text = re.sub(r"\s+", " ", unicodedata.normalize("NFC", text))
     found: list[Num] = []
     open_range: tuple[int, int] | None = None  # (vị trí trong found, chỗ kết thúc) của số chưa có đơn vị ngay trước
@@ -184,7 +213,7 @@ def parse_numbers(text: str, lang: str) -> list[Num]:
         elif m["multiple"]:
             found.append(Num(Decimal(MULTIPLES[lang][re.sub(r"\s+", " ", raw.lower())]), "x", raw))
         elif m["number"]:
-            if m["digits"] and not m["sign"] and _inside_name(text, m.start("digits")):
+            if m["digits"] and not m["sign"] and _inside_name(text, m.start("digits"), m.end("digits")):
                 continue
             values, scale, unit = _read_number(m, lang)
             if previous and (scale != 1 or unit) and RANGE.fullmatch(text[previous[1]:m.start()]):
@@ -192,6 +221,8 @@ def parse_numbers(text: str, lang: str) -> list[Num]:
                 head = found[previous[0]]
                 found[previous[0]] = Num(head.value * scale, unit, head.raw)
             found.extend(Num(value * scale, unit, raw) for value in values)
+            if quoted and lang == "vi" and m["digits"] and scale == 1 and not unit:
+                found.extend(_dotted_date(m["digits"]))
             if scale == 1 and not unit and len(values) == 1:
                 open_range = (len(found) - 1, m.end())
     return found
@@ -200,10 +231,14 @@ def parse_numbers(text: str, lang: str) -> list[Num]:
 def _supports(quoted: Num, written: Num) -> bool:
     if quoted.value != written.value:
         return False
+    if written.unit == "lần":  # đếm số lần: "861 attempts", "3 times", "3 lần"
+        return quoted.unit in ("", "x", "lần")
+    if quoted.unit == "lần":
+        return written.unit in ("", "x")
     return quoted.unit == written.unit or (written.unit == "" and quoted.unit in CURRENCIES)
 
 
 def missing_numbers(text: str, quotes: list[tuple[str, str]]) -> list[str]:
     """Các số trong `text` (tiếng Việt) không có trong câu trích nào. `quotes` là (câu trích, ngôn ngữ)."""
-    quoted = [n for quote, lang in quotes for n in parse_numbers(quote, lang)]
+    quoted = [n for quote, lang in quotes for n in parse_numbers(quote, lang, quoted=True)]
     return [n.raw for n in parse_numbers(text, "vi") if not any(_supports(q, n) for q in quoted)]

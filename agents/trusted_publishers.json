@@ -1,6 +1,12 @@
 [
   "reuters.com", "apnews.com", "bloomberg.com", "ft.com", "wsj.com", "bbc.com", "bbc.co.uk", "nytimes.com",
-  "cnbc.com", "theguardian.com", "theverge.com", "techcrunch.com", "wired.com", "arstechnica.com",
-  "technologyreview.com", "spectrum.ieee.org", "bleepingcomputer.com",
-  "vnexpress.net", "tuoitre.vn", "thanhnien.vn", "dantri.com.vn", "vtv.vn", "vietnamplus.vn", "nhandan.vn"
+  "cnbc.com", "cnn.com", "theguardian.com", "theverge.com", "techcrunch.com", "wired.com", "arstechnica.com",
+  "technologyreview.com", "spectrum.ieee.org", "restofworld.org",
+  "vnexpress.net", "tuoitre.vn", "thanhnien.vn", "dantri.com.vn", "vtv.vn", "vietnamplus.vn", "nhandan.vn",
+  "vietnamnews.vn", "vietnamnet.vn", "vir.com.vn", "baochinhphu.vn", "mst.gov.vn", "ais.gov.vn",
+  "asia.nikkei.com", "xtech.nikkei.com", "itmedia.co.jp", "jpcert.or.jp",
+  "cisa.gov", "nist.gov", "attack.mitre.org", "enisa.europa.eu", "genai.owasp.org",
+  "bleepingcomputer.com", "thehackernews.com", "therecord.media", "krebsonsecurity.com", "darkreading.com", "sans.org",
+  "nature.com", "journals.aps.org", "quantum-journal.org", "physicsworld.com",
+  "semanticscholar.org", "epoch.ai", "hai.stanford.edu", "swebench.com", "os-world.github.io"
 ]
