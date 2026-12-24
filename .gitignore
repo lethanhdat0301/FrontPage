@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.tmp
+
+# File trung gian của các agent. Chúng chứa toàn văn bài báo tải về nên không đưa lên repo.
+# Chạy lại `python agents/run_week.py all` để tạo lại (tốn tiền Claude API).
+data/evidence/
+data/verification/
+data/recording/
+data/llm-cache/
+
+# Bản nháp cũ được giữ lại khi chạy lại bước tổng hợp
+data/editorial/week-*.draft.*-*.json

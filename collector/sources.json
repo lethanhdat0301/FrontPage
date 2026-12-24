@@ -1,0 +1,32 @@
+[
+  {"name": "VnExpress", "group": "Việt Nam", "org": "Bộ Khoa học và Công nghệ; do FPT Online vận hành", "rank": "B", "type": "feed", "url": "https://vnexpress.net/rss/khoa-hoc-cong-nghe.rss"},
+  {"name": "Tuổi Trẻ", "group": "Việt Nam", "org": "Cơ quan Báo và Phát thanh, Truyền hình TP.HCM", "rank": "B", "type": "feed", "url": "https://tuoitre.vn/rss/nhip-song-so.rss"},
+  {"name": "Dân trí", "group": "Việt Nam", "org": "Bộ Nội vụ", "rank": "B", "type": "feed", "url": "https://dantri.com.vn/rss/cong-nghe.rss"},
+  {"name": "Thanh Niên", "group": "Việt Nam", "org": "Hội Liên hiệp Thanh niên Việt Nam", "rank": "B", "type": "feed", "url": "https://thanhnien.vn/rss/cong-nghe.rss"},
+  {"name": "VTV", "group": "Việt Nam", "org": "Đài Truyền hình Việt Nam", "rank": "B", "type": "feed", "url": "https://vtv.vn/rss/cong-nghe.rss"},
+
+  {"name": "BBC Technology", "group": "Quốc tế", "org": "Đài công cộng Anh", "rank": "B", "type": "feed", "url": "https://feeds.bbci.co.uk/news/technology/rss.xml"},
+  {"name": "New York Times Technology", "group": "Quốc tế", "org": "The New York Times Company", "rank": "B", "type": "feed", "url": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml"},
+  {"name": "CNBC Technology", "group": "Quốc tế", "org": "Kênh kinh tế Mỹ, tách từ NBCUniversal", "rank": "B", "type": "feed", "url": "https://www.cnbc.com/id/19854910/device/rss/rss.html"},
+  {"name": "The Verge", "group": "Quốc tế", "org": "Vox Media", "rank": "C", "type": "feed", "url": "https://www.theverge.com/rss/index.xml"},
+  {"name": "TechCrunch", "group": "Quốc tế", "org": "Regent, mua lại từ Yahoo năm 2025", "rank": "C", "type": "feed", "url": "https://techcrunch.com/feed/"},
+  {"name": "Wired", "group": "Quốc tế", "org": "Condé Nast", "rank": "C", "type": "feed", "url": "https://www.wired.com/feed/rss"},
+  {"name": "MIT Technology Review", "group": "Quốc tế", "org": "Viện MIT sở hữu, biên tập độc lập", "rank": "C", "type": "feed", "url": "https://www.technologyreview.com/feed/"},
+
+  {"name": "BleepingComputer", "group": "Cyber Security", "org": "Trang độc lập (Mỹ)", "rank": "C", "type": "feed", "url": "https://www.bleepingcomputer.com/feed/"},
+  {"name": "The Hacker News", "group": "Cyber Security", "org": "Trang độc lập, gốc Ấn Độ; có bài tài trợ", "rank": "C", "type": "feed", "url": "https://feeds.feedburner.com/TheHackersNews"},
+  {"name": "IEEE Spectrum Robotics", "group": "Robot", "org": "IEEE, hiệp hội kỹ sư điện và điện tử", "rank": "C", "type": "feed", "url": "https://spectrum.ieee.org/feeds/topic/robotics.rss"},
+
+  {"name": "OpenAI News", "group": "AI Frontier", "org": "OpenAI", "rank": "D", "type": "feed", "url": "https://openai.com/news/rss.xml"},
+  {"name": "Google DeepMind", "group": "AI Frontier", "org": "Google (Alphabet)", "rank": "D", "type": "feed", "url": "https://deepmind.google/blog/rss.xml"},
+  {"name": "Hugging Face Daily Papers", "group": "AI Frontier", "org": "Công ty Hugging Face; cộng đồng bình chọn", "rank": "E", "type": "hf_papers", "url": "https://huggingface.co/api/daily_papers?limit=100"},
+  {"name": "arXiv cs.AI", "group": "AI Frontier, Agentic AI", "org": "Đại học Cornell vận hành", "rank": "D", "type": "feed", "url": "https://rss.arxiv.org/rss/cs.AI", "skip_announce_types": ["replace", "replace-cross"]},
+
+  {"name": "CISA KEV", "group": "Cyber Security", "org": "Cơ quan An ninh mạng và Hạ tầng Mỹ (CISA)", "rank": "A", "type": "cisa_kev", "url": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"},
+  {"name": "arXiv cs.CR", "group": "Cyber Security", "org": "Đại học Cornell vận hành", "rank": "D", "type": "feed", "url": "https://export.arxiv.org/api/query?search_query=cat:cs.CR&sortBy=submittedDate&sortOrder=descending&max_results=100"},
+
+  {"name": "PRX Quantum", "group": "Quantum", "org": "Hội Vật lý Mỹ (APS)", "rank": "A", "type": "feed", "url": "https://feeds.aps.org/rss/recent/prxquantum.xml"},
+  {"name": "Quantum Journal", "group": "Quantum", "org": "Tạp chí phi lợi nhuận do giới nghiên cứu điều hành", "rank": "A", "type": "feed", "url": "https://quantum-journal.org/feed/"},
+  {"name": "arXiv quant-ph", "group": "Quantum", "org": "Đại học Cornell vận hành", "rank": "D", "type": "feed", "url": "https://rss.arxiv.org/rss/quant-ph", "skip_announce_types": ["replace", "replace-cross"]},
+  {"name": "arXiv cs.RO", "group": "Robot", "org": "Đại học Cornell vận hành", "rank": "D", "type": "feed", "url": "https://rss.arxiv.org/rss/cs.RO", "skip_announce_types": ["replace", "replace-cross"]}
+]

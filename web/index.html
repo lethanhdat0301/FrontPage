@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPT Tech Pulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#ban-tin">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="brand-name">FPT Tech Pulse</span>
+    </a>
+    <nav class="tabs" aria-label="Ba cách xem bản tin">
+      <a href="#ban-tin" data-tab="ban-tin">Bản tin</a>
+      <a href="#tin-hieu" data-tab="tin-hieu">Tín hiệu</a>
+      <a href="#con-so" data-tab="con-so">Con số</a>
+    </nav>
+    <p class="date"><span class="lg" id="date-long"></span><span class="sm" id="date-short"></span></p>
+  </header>
+  <main id="view"></main>
+  <p class="foot" id="foot"></p>
+</div>
+<noscript><p style="padding: 16px">Trang này cần bật JavaScript để hiển thị bản tin.</p></noscript>
+<script src="issue.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

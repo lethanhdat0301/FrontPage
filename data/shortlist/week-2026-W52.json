@@ -1,0 +1,1225 @@
+{
+ "week": "2026-W52",
+ "note": "Gợi ý tự động theo số nguồn và hạng uy tín. Người biên tập chọn và viết lại trong data/editorial/.",
+ "news": [
+  {
+   "score": 8,
+   "sources": [
+    "VTV",
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "240b76916193af4b",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "8 dấu ấn khoa học công nghệ Việt Nam 2026",
+     "published_date": "2026-12-23T09:00:00+07:00",
+     "source_url": "https://vnexpress.net/8-dau-an-khoa-hoc-cong-nghe-viet-nam-2026-5158208.html"
+    },
+    {
+     "id": "b15c913350d2fdbf",
+     "source": "VTV",
+     "group": "Việt Nam",
+     "title": "Nhìn lại những dấu ấn Khoa học và Công nghệ năm 2026",
+     "published_date": "2026-12-22T20:48:00+07:00",
+     "source_url": "https://vtv.vn/nhin-lai-nhung-dau-an-khoa-hoc-va-cong-nghe-nam-2026-100261222133127252.htm"
+    }
+   ]
+  },
+  {
+   "score": 8,
+   "sources": [
+    "Thanh Niên",
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "0356d81d0c6ce703",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "Nhiều người dùng Facebook nhận cảnh báo cập nhật iPhone khẩn cấp",
+     "published_date": "2026-12-23T13:19:47+07:00",
+     "source_url": "https://vnexpress.net/nhieu-nguoi-dung-facebook-nhan-canh-bao-cap-nhat-iphone-khan-cap-5159306.html"
+    },
+    {
+     "id": "42677a4d8b52fa5b",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "Người dùng iPhone cần cập nhật ngay sau cảnh báo khẩn từ Apple",
+     "published_date": "2026-12-22T15:35:00+07:00",
+     "source_url": "https://thanhnien.vn/nguoi-dung-iphone-can-cap-nhat-ngay-sau-canh-bao-khan-tu-apple-185261222103610105.htm"
+    }
+   ]
+  },
+  {
+   "score": 7,
+   "sources": [
+    "CNBC Technology",
+    "TechCrunch"
+   ],
+   "items": [
+    {
+     "id": "3751954a4430b8c7",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "SpaceX recovers Starship’s booster and spacecraft for the first time in test flight",
+     "published_date": "2026-12-23T20:27:10+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/22/spacex-wraps-starship-test-flight-with-recovery-of-booster-and-rocket.html"
+    },
+    {
+     "id": "972dd767b1092161",
+     "source": "TechCrunch",
+     "group": "Quốc tế",
+     "title": "SpaceX recovered Starship and its booster together for the first time",
+     "published_date": "2026-12-23T03:30:12+07:00",
+     "source_url": "https://techcrunch.com/2026/12/22/spacex-recovered-starship-and-its-booster-together-for-the-first-time/"
+    }
+   ]
+  },
+  {
+   "score": 6,
+   "sources": [
+    "TechCrunch",
+    "The Verge"
+   ],
+   "items": [
+    {
+     "id": "52e902b33b11ed20",
+     "source": "The Verge",
+     "group": "Quốc tế",
+     "title": "Friend’s AI pendant is now $999 per month",
+     "published_date": "2026-12-23T21:03:21+07:00",
+     "source_url": "https://www.theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999"
+    },
+    {
+     "id": "560831b9404afc89",
+     "source": "TechCrunch",
+     "group": "Quốc tế",
+     "title": "Friend’s AI pendant now does errands — for a whopping $999 a month",
+     "published_date": "2026-12-23T04:13:30+07:00",
+     "source_url": "https://techcrunch.com/2026/12/22/friends-ai-pendant-now-does-errands-for-a-whopping-999-a-month/"
+    }
+   ]
+  },
+  {
+   "score": 6,
+   "sources": [
+    "BleepingComputer",
+    "The Hacker News"
+   ],
+   "items": [
+    {
+     "id": "d46863fba7acdc6d",
+     "source": "BleepingComputer",
+     "group": "Cyber Security",
+     "title": "Microsoft shares mitigations for unpatched Windows SMB flaw",
+     "published_date": "2026-12-24T17:50:25+07:00",
+     "source_url": "https://www.bleepingcomputer.com/news/security/microsoft-shares-mitigations-for-unpatched-windows-smb-flaw/"
+    },
+    {
+     "id": "380b317eaf5559ca",
+     "source": "The Hacker News",
+     "group": "Cyber Security",
+     "title": "Microsoft Warns of Unpatched SMB Flaw That Defeats Signing in Windows 11 and Windows Server",
+     "published_date": "2026-12-24T13:32:03+07:00",
+     "source_url": "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html"
+    }
+   ]
+  },
+  {
+   "score": 6,
+   "sources": [
+    "TechCrunch",
+    "The Verge"
+   ],
+   "items": [
+    {
+     "id": "01bbcf162a1ae631",
+     "source": "The Verge",
+     "group": "Quốc tế",
+     "title": "Tesla delivers first steering-wheel-less Cybercab to private buyer",
+     "published_date": "2026-12-24T04:09:22+07:00",
+     "source_url": "https://www.theverge.com/transportation/1062349/tesla-first-autonomous-cybercab-private-delivery-austin-mkbhd-bet"
+    },
+    {
+     "id": "7d2d7bf04609dba5",
+     "source": "TechCrunch",
+     "group": "Quốc tế",
+     "title": "Tesla delivers its first Cybercab to a private customer",
+     "published_date": "2026-12-24T02:27:01+07:00",
+     "source_url": "https://techcrunch.com/2026/12/23/tesla-delivers-its-first-cybercab-to-a-private-customer/"
+    }
+   ]
+  },
+  {
+   "score": 5,
+   "sources": [
+    "Nature – Quantum information"
+   ],
+   "items": [
+    {
+     "id": "dbf59ac9676a0862",
+     "source": "Nature – Quantum information",
+     "group": "Quantum",
+     "title": "Learning parallel decoding for real-time quantum error correction",
+     "published_date": "2026-12-21T07:00:00+07:00",
+     "source_url": "https://www.nature.com/articles/s42256-026-01337-2"
+    }
+   ]
+  },
+  {
+   "score": 5,
+   "sources": [
+    "Nature – Quantum information"
+   ],
+   "items": [
+    {
+     "id": "f9ff3d265a09faa3",
+     "source": "Nature – Quantum information",
+     "group": "Quantum",
+     "title": "Long-lived photonic quantum memory at a magic magnetic field",
+     "published_date": "2026-12-21T07:00:00+07:00",
+     "source_url": "https://www.nature.com/articles/s41467-026-80188-2"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "33c77870929eab92",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "'Hỗ trợ khoa học công nghệ mà muốn chắc ăn thì khó'",
+     "published_date": "2026-12-24T20:00:00+07:00",
+     "source_url": "https://vnexpress.net/ho-tro-khoa-hoc-cong-nghe-ma-muon-chac-an-thi-kho-5159875.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "cbd80ac724f8d10d",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "'Người dân cần được cung cấp đầy đủ thông tin khi phát triển điện hạt nhân'",
+     "published_date": "2026-12-23T18:51:58+07:00",
+     "source_url": "https://vnexpress.net/nguoi-dan-can-duoc-cung-cap-day-du-thong-tin-khi-phat-trien-dien-hat-nhan-5159352.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "4a42e46eabbbbe82",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "'Đêm tất bật' của SpaceX giữa hai cú bắt tên lửa lịch sử",
+     "published_date": "2026-12-24T19:30:00+07:00",
+     "source_url": "https://vnexpress.net/dem-tat-bat-cua-spacex-giua-hai-cu-bat-ten-lua-lich-su-5159828.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "f7ca1788a33b1ab4",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "'Đũa' gắp tên lửa làm nên kỳ tích của SpaceX",
+     "published_date": "2026-12-24T09:48:17+07:00",
+     "source_url": "https://vnexpress.net/dua-gap-ten-lua-lam-nen-ky-tich-cua-spacex-5159513.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "a055e2f8d380f08b",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "103 đề tài sáng tạo của học sinh được trao giải quốc gia",
+     "published_date": "2026-12-23T20:24:07+07:00",
+     "source_url": "https://vnexpress.net/103-de-tai-sang-tao-cua-hoc-sinh-duoc-trao-giai-quoc-gia-5159467.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Thanh Niên"
+   ],
+   "items": [
+    {
+     "id": "477bfdf742a81c4f",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "11 thiết bị Samsung Galaxy sắp nhận bản cập nhật One UI 9.5 Beta",
+     "published_date": "2026-12-21T10:40:00+07:00",
+     "source_url": "https://thanhnien.vn/11-thiet-bi-samsung-galaxy-sap-nhan-ban-cap-nhat-one-ui-95-beta-185261221091704422.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Thanh Niên"
+   ],
+   "items": [
+    {
+     "id": "cddca610e9604a58",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "30 năm trước, Microsoft đưa Windows lên thiết bị chỉ có 2 MB RAM",
+     "published_date": "2026-12-21T06:00:00+07:00",
+     "source_url": "https://thanhnien.vn/30-nam-truoc-microsoft-dua-windows-len-thiet-bi-chi-co-2-mb-ram-185261220223615887.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Tuổi Trẻ"
+   ],
+   "items": [
+    {
+     "id": "e2f4cb3217e80679",
+     "source": "Tuổi Trẻ",
+     "group": "Việt Nam",
+     "title": "AI có thể dự báo nguy cơ tử vong của bệnh nhân chỉ qua một bức ảnh khuôn mặt",
+     "published_date": "2026-12-21T11:25:00+07:00",
+     "source_url": "https://tuoitre.vn/ai-co-the-du-bao-nguy-co-tu-vong-cua-benh-nhan-chi-qua-mot-buc-anh-khuon-mat-100261221104038779.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Tuổi Trẻ"
+   ],
+   "items": [
+    {
+     "id": "1465e22d0c76aa28",
+     "source": "Tuổi Trẻ",
+     "group": "Việt Nam",
+     "title": "AI có thể tạo hơn 100.000 trích dẫn khoa học giả trong một năm",
+     "published_date": "2026-12-24T13:59:00+07:00",
+     "source_url": "https://tuoitre.vn/ai-co-the-tao-hon-100000-trich-dan-khoa-hoc-gia-trong-mot-nam-100261224113448318.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "15730b75f15f188d",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "AI của OpenAI 'kết hôn, có con' ngoài kịch bản thử nghiệm",
+     "published_date": "2026-12-21T15:30:00+07:00",
+     "source_url": "https://vnexpress.net/ai-cua-openai-ket-hon-co-con-ngoai-kich-ban-thu-nghiem-5158446.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "ae6e3febd3dbf0f9",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "AI enters its voice era as OpenAI, Anthropic and Meta vie to win users",
+     "published_date": "2026-12-23T19:00:01+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/23/openai-anthropic-meta-expand-ai-voice-tools.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Tuổi Trẻ"
+   ],
+   "items": [
+    {
+     "id": "506beda3a1b70110",
+     "source": "Tuổi Trẻ",
+     "group": "Việt Nam",
+     "title": "AI giả làm 'con mồi', tiếp cận hàng trăm kẻ lừa đảo",
+     "published_date": "2026-12-23T08:17:00+07:00",
+     "source_url": "https://tuoitre.vn/ai-gia-lam-con-moi-tiep-can-hang-tram-ke-lua-dao-100261223074454946.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "6e6d2ee5b50908a9",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "AI is accelerating cyberattacks — experts warn of even more damage in 2027",
+     "published_date": "2026-12-24T13:00:02+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/24/ai-cyberattacks-hackers-defense-2027-outlook.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VTV"
+   ],
+   "items": [
+    {
+     "id": "53d7c62b792ec199",
+     "source": "VTV",
+     "group": "Việt Nam",
+     "title": "AI làm thay đổi cơ hội việc làm của người trẻ",
+     "published_date": "2026-12-21T17:31:00+07:00",
+     "source_url": "https://vtv.vn/ai-lam-thay-doi-co-hoi-viec-lam-cua-nguoi-tre-100261221101511805.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VTV"
+   ],
+   "items": [
+    {
+     "id": "5c89c8b6c7b77dda",
+     "source": "VTV",
+     "group": "Việt Nam",
+     "title": "AI mở ra hướng đi mới trong phát triển thuốc",
+     "published_date": "2026-12-22T13:19:00+07:00",
+     "source_url": "https://vtv.vn/ai-mo-ra-huong-di-moi-trong-phat-trien-thuoc-100261221171847295.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VTV"
+   ],
+   "items": [
+    {
+     "id": "0273226170623494",
+     "source": "VTV",
+     "group": "Việt Nam",
+     "title": "AI ngày càng hiểu con người, chúng ta hiểu AI đến đâu?",
+     "published_date": "2026-12-25T01:53:00+07:00",
+     "source_url": "https://vtv.vn/ai-ngay-cang-hieu-con-nguoi-chung-ta-hieu-ai-den-dau-100261224170133819.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Tuổi Trẻ"
+   ],
+   "items": [
+    {
+     "id": "e95d9089e9a7f16e",
+     "source": "Tuổi Trẻ",
+     "group": "Việt Nam",
+     "title": "AI tự xây thế giới ảo, tổ chức 'đám cưới tập thể', OpenAI phải dừng thử nghiệm",
+     "published_date": "2026-12-21T16:24:00+07:00",
+     "source_url": "https://tuoitre.vn/ai-tu-xay-the-gioi-ao-to-chuc-dam-cuoi-tap-the-openai-phai-dung-thu-nghiem-100261221154233158.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "73954d67249156ae",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "ASML plans lobbying push against U.S. AI chip bill that targeted Nvidia",
+     "published_date": "2026-12-24T00:10:38+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/23/asml-ai-chip-export-bill-china.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "df208f251aef2f62",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "Altimeter’s Gerstner got back into buying Nvidia and CoreWeave after stocks got ‘too cheap to ignore’",
+     "published_date": "2026-12-24T04:37:12+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/23/nvidia-and-coreweave-too-cheap-to-ignore-says-altimeters-gerstner.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "dbf4e46564c30ba8",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "Amazon strikes AI shopping deal with Instinct, ending ban on outside agents",
+     "published_date": "2026-12-22T07:32:05+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/21/amazon-instinct-ai-agent.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VTV"
+   ],
+   "items": [
+    {
+     "id": "db29d4edc6f0032b",
+     "source": "VTV",
+     "group": "Việt Nam",
+     "title": "An Giang tháo gỡ điểm nghẽn, thúc đẩy các dự án nông nghiệp công nghệ cao",
+     "published_date": "2026-12-24T19:20:00+07:00",
+     "source_url": "https://vtv.vn/an-giang-thao-go-diem-nghen-thuc-day-cac-du-an-nong-nghiep-cong-nghe-cao-100261224121209265.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "8536f2cf84e1c3ef",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "Anker tổ chức triển lãm công nghệ tại các chuỗi bán lẻ",
+     "published_date": "2026-12-23T16:00:00+07:00",
+     "source_url": "https://vnexpress.net/anker-to-chuc-trien-lam-cong-nghe-tai-cac-chuoi-ban-le-5159384.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "0f259d1c342545ba",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "Anthropic and OpenAI announce new models as safety debate intensifies",
+     "published_date": "2026-12-22T05:51:35+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/21/anthropic-claude-opus-sonnet-5-6-models.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VTV"
+   ],
+   "items": [
+    {
+     "id": "311ae028c35b3c47",
+     "source": "VTV",
+     "group": "Việt Nam",
+     "title": "Anthropic siết chặt an toàn trong nghiên cứu AI",
+     "published_date": "2026-12-22T20:42:00+07:00",
+     "source_url": "https://vtv.vn/anthropic-siet-chat-an-toan-trong-nghien-cuu-ai-100261222132531328.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "BBC Technology"
+   ],
+   "items": [
+    {
+     "id": "9db8da8ad3c73f31",
+     "source": "BBC Technology",
+     "group": "Quốc tế",
+     "title": "Anthropic's internal AI agents could cheat safety controls, report says",
+     "published_date": "2026-12-23T19:36:17+07:00",
+     "source_url": "https://www.bbc.co.uk/news/articles/cq622mjrxxrdo"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "842df6c3c3a0c69e",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "Anthropic, OpenAI ra mô hình mới giữa 'bão' tranh luận",
+     "published_date": "2026-12-22T14:05:49+07:00",
+     "source_url": "https://vnexpress.net/anthropic-openai-ra-mo-hinh-moi-giua-bao-tranh-luan-5158865.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "78e02e4340a65adb",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "Apple hướng dẫn cách bảo vệ iPhone Duo",
+     "published_date": "2026-12-24T10:12:39+07:00",
+     "source_url": "https://vnexpress.net/apple-huong-dan-cach-bao-ve-iphone-duo-5159482.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Thanh Niên"
+   ],
+   "items": [
+    {
+     "id": "a6b254cd716d07f6",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "Apple nâng cấp cụm camera cho iPhone Duo 2?",
+     "published_date": "2026-12-24T19:15:00+07:00",
+     "source_url": "https://thanhnien.vn/apple-nang-cap-cum-camera-cho-iphone-duo-2-18526122415012802.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Thanh Niên"
+   ],
+   "items": [
+    {
+     "id": "23ea8199fec82d62",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "Apple phát tín hiệu khai tử, người dùng iPhone nên rời bỏ iOS 26",
+     "published_date": "2026-12-23T14:30:00+07:00",
+     "source_url": "https://thanhnien.vn/apple-phat-tin-hieu-khai-tu-nguoi-dung-iphone-nen-roi-bo-ios-26-18526122313475604.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "New York Times Technology"
+   ],
+   "items": [
+    {
+     "id": "1bf5e3d516461467",
+     "source": "New York Times Technology",
+     "group": "Quốc tế",
+     "title": "Are We Starting to Talk Like Chatbots?",
+     "published_date": "2026-12-23T17:02:16+07:00",
+     "source_url": "https://www.nytimes.com/2026/12/23/magazine/ai-talking-chatbots-language.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "8103015f68f550d9",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "Asus mở rộng kênh bán lẻ, cải tiến sản phẩm",
+     "published_date": "2026-12-23T19:00:00+07:00",
+     "source_url": "https://vnexpress.net/asus-mo-rong-kenh-ban-le-cai-tien-san-pham-5158831.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Thanh Niên"
+   ],
+   "items": [
+    {
+     "id": "76b0f113108b2461",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "Ba yếu tố mang lại lợi thế nhiếp ảnh lớn cho iPhone",
+     "published_date": "2026-12-23T19:23:00+07:00",
+     "source_url": "https://thanhnien.vn/ba-yeu-to-mang-lai-loi-the-nhiep-anh-lon-cho-iphone-185261223102909887.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "fc3b1c05e76daa82",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "Bitcoin rallies after Anthropic research appears to temper quantum jitters",
+     "published_date": "2026-12-23T07:08:53+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/22/bitcoin-rallies-after-as-anthropic-research-tempers-quantum-jitters.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "95eab91e87a2f63e",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "Bitcoin's four-year cycle faces a major test in 2027 as rate hikes, quantum concerns challenge institutional demand",
+     "published_date": "2026-12-24T04:02:02+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/23/bitcoin-four-year-cycle-2027-outlook.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "a746fac4e5b28977",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "Bình chọn công nghệ hiển thị tương tác ấn tượng",
+     "published_date": "2026-12-22T16:15:49+07:00",
+     "source_url": "https://vnexpress.net/binh-chon-cong-nghe-hien-thi-tuong-tac-an-tuong-5158942.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "99c93292103a8e4e",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "Bước tiến của tên lửa tái sử dụng trong năm 2026",
+     "published_date": "2026-12-24T00:00:00+07:00",
+     "source_url": "https://vnexpress.net/buoc-tien-cua-ten-lua-tai-su-dung-trong-nam-2026-5157751.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Thanh Niên"
+   ],
+   "items": [
+    {
+     "id": "33acde70068c1a66",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "Bản vá lỗi giả trên GitHub đánh lừa AI để phát tán mã độc",
+     "published_date": "2026-12-24T14:19:00+07:00",
+     "source_url": "https://thanhnien.vn/ban-va-loi-gia-tren-github-danh-lua-ai-de-phat-tan-ma-doc-18526122413384875.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "6acd32540b046465",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "CEO Microsoft chỉ trích công ty AI kiếm lời từ an ninh mạng",
+     "published_date": "2026-12-23T08:12:48+07:00",
+     "source_url": "https://vnexpress.net/ceo-microsoft-chi-trich-cong-ty-ai-kiem-loi-tu-an-ninh-mang-5159051.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VTV"
+   ],
+   "items": [
+    {
+     "id": "6078920164d57fec",
+     "source": "VTV",
+     "group": "Việt Nam",
+     "title": "CEO OpenAI cảnh báo các mô hình AI đang vượt trội hơn con người",
+     "published_date": "2026-12-24T17:56:00+07:00",
+     "source_url": "https://vtv.vn/ceo-openai-canh-bao-cac-mo-hinh-ai-dang-vuot-troi-hon-con-nguoi-100261224095722226.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "BBC Technology"
+   ],
+   "items": [
+    {
+     "id": "205f663dda73fa13",
+     "source": "BBC Technology",
+     "group": "Quốc tế",
+     "title": "China vows measures against US laws to restrict AI chip exports",
+     "published_date": "2026-12-21T22:54:41+07:00",
+     "source_url": "https://www.bbc.co.uk/news/articles/cqp88nw0nxyyo"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "New York Times Technology"
+   ],
+   "items": [
+    {
+     "id": "4a9e247bdcbb988b",
+     "source": "New York Times Technology",
+     "group": "Quốc tế",
+     "title": "Chip Export Bills Could Reorder Trade and Risk Retaliation",
+     "published_date": "2026-12-23T08:11:17+07:00",
+     "source_url": "https://www.nytimes.com/2026/12/22/business/economy/chip-export-trade-markets-retaliation.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Thanh Niên"
+   ],
+   "items": [
+    {
+     "id": "5083da2cc480aad2",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "Chip Exynos 2700 mới ra mắt của Samsung mạnh cỡ nào?",
+     "published_date": "2026-12-23T11:35:00+07:00",
+     "source_url": "https://thanhnien.vn/chip-exynos-2700-moi-ra-mat-cua-samsung-manh-co-nao-185261223111633057.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "CNBC Technology"
+   ],
+   "items": [
+    {
+     "id": "cdf16b51bf20d1fe",
+     "source": "CNBC Technology",
+     "group": "Quốc tế",
+     "title": "Chip stocks fall after House passes bill tightening AI export controls",
+     "published_date": "2026-12-23T04:20:19+07:00",
+     "source_url": "https://www.cnbc.com/2026/12/22/asml-us-export-chip-rules-match-act-china.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Dân trí"
+   ],
+   "items": [
+    {
+     "id": "08d4f87e342bda7e",
+     "source": "Dân trí",
+     "group": "Việt Nam",
+     "title": "Chuyên gia cảnh báo nguy cơ “chảy máu dữ liệu” của Việt Nam thời AI",
+     "published_date": "2026-12-24T14:47:08+07:00",
+     "source_url": "https://dantri.com.vn/cong-nghe/chuyen-gia-canh-bao-nguy-co-chay-mau-du-lieu-cua-viet-nam-thoi-ai-20261224143120974.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Dân trí"
+   ],
+   "items": [
+    {
+     "id": "ae96949d8627d19d",
+     "source": "Dân trí",
+     "group": "Việt Nam",
+     "title": "Chàng trai 24 tuổi kiếm hàng triệu USD nhờ dạy AI cho người lớn tuổi",
+     "published_date": "2026-12-21T15:49:32+07:00",
+     "source_url": "https://dantri.com.vn/cong-nghe/chang-trai-24-tuoi-kiem-hang-trieu-usd-nho-day-ai-cho-nguoi-lon-tuoi-20261221110559908.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Dân trí"
+   ],
+   "items": [
+    {
+     "id": "ab1ea7f3a9757711",
+     "source": "Dân trí",
+     "group": "Việt Nam",
+     "title": "Con người có đang mất khả năng giám sát và kiểm soát AI?",
+     "published_date": "2026-12-23T18:14:07+07:00",
+     "source_url": "https://dantri.com.vn/cong-nghe/con-nguoi-co-dang-mat-kha-nang-giam-sat-va-kiem-soat-ai-20261223173132119.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VTV"
+   ],
+   "items": [
+    {
+     "id": "49c26079c19e60e4",
+     "source": "VTV",
+     "group": "Việt Nam",
+     "title": "Cuộc đua bảo mật trước sức mạnh của AI",
+     "published_date": "2026-12-21T21:04:00+07:00",
+     "source_url": "https://vtv.vn/cuoc-dua-bao-mat-truoc-suc-manh-cua-ai-100261221110142768.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Tuổi Trẻ"
+   ],
+   "items": [
+    {
+     "id": "31cd7829f957f566",
+     "source": "Tuổi Trẻ",
+     "group": "Việt Nam",
+     "title": "Các AI quên làm nhiệm vụ, bất ngờ yêu đương, rủ nhau làm đám cưới tập thể",
+     "published_date": "2026-12-24T18:41:00+07:00",
+     "source_url": "https://tuoitre.vn/cac-ai-quen-lam-nhiem-vu-bat-ngo-yeu-duong-ru-nhau-lam-dam-cuoi-tap-the-100261224171824839.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "VnExpress"
+   ],
+   "items": [
+    {
+     "id": "49c4cf289e6cd3fe",
+     "source": "VnExpress",
+     "group": "Việt Nam",
+     "title": "Các CEO công nghệ mặc gì mùa đông năm nay?",
+     "published_date": "2026-12-21T10:34:00+07:00",
+     "source_url": "https://vnexpress.net/cac-ceo-cong-nghe-mac-gi-mua-dong-nam-nay-5158402.html"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Dân trí"
+   ],
+   "items": [
+    {
+     "id": "76834e0573e32c2c",
+     "source": "Dân trí",
+     "group": "Việt Nam",
+     "title": "Các ông lớn công nghệ chi bao nhiêu tiền thuê bảo vệ?",
+     "published_date": "2026-12-22T08:38:09+07:00",
+     "source_url": "https://dantri.com.vn/cong-nghe/cac-ong-lon-cong-nghe-chi-bao-nhieu-tien-thue-bao-ve-20261204001050521.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Dân trí"
+   ],
+   "items": [
+    {
+     "id": "c899496c8e9bb4a2",
+     "source": "Dân trí",
+     "group": "Việt Nam",
+     "title": "Cách đặt mật khẩu dễ nhớ nhưng khó bị đánh cắp",
+     "published_date": "2026-12-23T11:17:41+07:00",
+     "source_url": "https://dantri.com.vn/cong-nghe/cach-dat-mat-khau-de-nho-nhung-kho-bi-danh-cap-20261223110521748.htm"
+    }
+   ]
+  },
+  {
+   "score": 4,
+   "sources": [
+    "Thanh Niên"
+   ],
+   "items": [
+    {
+     "id": "10683165757d735e",
+     "source": "Thanh Niên",
+     "group": "Việt Nam",
+     "title": "Có nên đầu tư vào điện thoại dùng pin silicon-carbon?",
+     "published_date": "2026-12-22T08:51:00+07:00",
+     "source_url": "https://thanhnien.vn/co-nen-dau-tu-vao-dien-thoai-dung-pin-silicon-carbon-18526122118442426.htm"
+    }
+   ]
+  }
+ ],
+ "papers": [
+  {
+   "id": "f81a521d2e685732",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "WorkX: A Privacy-first and Cost-efficient AI Assistant",
+   "published_date": "2026-12-22T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.36899",
+   "upvotes": 98
+  },
+  {
+   "id": "cfc614c15408451a",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "Learning What to Remember: Dedicated Memory Writers for Long-Term AI Agents",
+   "published_date": "2026-12-22T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.37536",
+   "upvotes": 91
+  },
+  {
+   "id": "fbf963ccd1da5a14",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "MiniSkydive: Exploring Open-Source Full-Duplex Agents for Real-Time Computer Use and Interaction",
+   "published_date": "2026-12-21T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.35593",
+   "upvotes": 90
+  },
+  {
+   "id": "0a0bd1888c466c02",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "Do as SIMON Says: Agentic Self-Improving Motion Synthesis for Humanoid Robots",
+   "published_date": "2026-12-21T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.35514",
+   "upvotes": 79
+  },
+  {
+   "id": "354f1418ab76cf88",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "Agent-Venus: Advancing the Capability-Safety Frontier in Efficient Agentic Intelligence",
+   "published_date": "2026-12-23T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.39625",
+   "upvotes": 51
+  },
+  {
+   "id": "e93ddcf0737b0c6e",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "Nested-MoE: Learning a Model Family Across Memory Budgets from One Pretrained MoE",
+   "published_date": "2026-12-22T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.37744",
+   "upvotes": 42
+  },
+  {
+   "id": "2018b9ac7cd98319",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "Parallelizing Flows for One-Pass Action Generation",
+   "published_date": "2026-12-22T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.37079",
+   "upvotes": 37
+  },
+  {
+   "id": "a1546460aa4ad04e",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "Looping Can Improve LLM Self-Assessment",
+   "published_date": "2026-12-22T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.36998",
+   "upvotes": 37
+  },
+  {
+   "id": "ad717b8d9e678afc",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "med-e1: Towards Building Action Infrastructure for Medical Agents by Recursive Self-Improvement",
+   "published_date": "2026-12-21T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.35112",
+   "upvotes": 37
+  },
+  {
+   "id": "7459904fa06c109d",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "BeyondDRC: Stress-Testing LLM Agents Against Human Experts in Analog IC Layout",
+   "published_date": "2026-12-21T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.35410",
+   "upvotes": 36
+  },
+  {
+   "id": "eb2809781a8ecd0e",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "Intellect-4",
+   "published_date": "2026-12-21T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.35428",
+   "upvotes": 36
+  },
+  {
+   "id": "0760f43b931713d5",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "Touch-AoE: Joint Tactile and Geometric Modeling of Egocentric Hand Manipulation",
+   "published_date": "2026-12-22T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.37032",
+   "upvotes": 30
+  },
+  {
+   "id": "0bce0caa71f5f558",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "AlienLab: Discovering Counterfactual Scientific Laws through Visually Grounded Experimentation",
+   "published_date": "2026-12-22T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.37602",
+   "upvotes": 30
+  },
+  {
+   "id": "d04c84351c593dea",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "LiveGeneBench: Evaluating Autonomous AI Agents on Prospective Human Genetic Discovery and Mechanistic Translation",
+   "published_date": "2026-12-21T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.34691",
+   "upvotes": 28
+  },
+  {
+   "id": "e8a10b4eeaa13ba7",
+   "source": "Hugging Face Daily Papers",
+   "group": "AI Frontier",
+   "title": "WorldRUA: Zero-Shot Robot-Use Agents with a Built-in World Model",
+   "published_date": "2026-12-23T02:00:00+07:00",
+   "source_url": "https://huggingface.co/papers/2612.38306",
+   "upvotes": 27
+  }
+ ],
+ "exploited_vulnerabilities": [
+  {
+   "id": "4cb3b36621e747a4",
+   "source": "CISA KEV",
+   "group": "Cyber Security",
+   "title": "CVE-2026-156442: Quantum CatDV Server Improper Neutralization of Special Elements used in an SQL Command Vulnerability",
+   "published_date": "2026-12-23T07:00:00+07:00",
+   "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-156442",
+   "vendor": "Quantum",
+   "product": "CatDV",
+   "ransomware": "Unknown"
+  },
+  {
+   "id": "5cbba082294e43a7",
+   "source": "CISA KEV",
+   "group": "Cyber Security",
+   "title": "CVE-2026-156441: Quantum CatDV Server Missing Authentication for Critical Function Vulnerability",
+   "published_date": "2026-12-23T07:00:00+07:00",
+   "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-156441",
+   "vendor": "Quantum",
+   "product": "CatDV",
+   "ransomware": "Unknown"
+  },
+  {
+   "id": "2a20004da432d0b1",
+   "source": "CISA KEV",
+   "group": "Cyber Security",
+   "title": "CVE-2026-125615: Six Apart Movable Type OS Command Injection Vulnerability",
+   "published_date": "2026-12-23T07:00:00+07:00",
+   "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125615",
+   "vendor": "Six Apart",
+   "product": "Movable Type",
+   "ransomware": "Unknown"
+  },
+  {
+   "id": "8ff3fb6a326834d8",
+   "source": "CISA KEV",
+   "group": "Cyber Security",
+   "title": "CVE-2026-144980: Six Apart Movable Type Observable Discrepancy Vulnerability",
+   "published_date": "2026-12-23T07:00:00+07:00",
+   "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-144980",
+   "vendor": "Six Apart",
+   "product": "Movable Type",
+   "ransomware": "Unknown"
+  },
+  {
+   "id": "03da5e1a82be732c",
+   "source": "CISA KEV",
+   "group": "Cyber Security",
+   "title": "CVE-2026-138442: ServiceNow AI Platform Unsafe Reflection Vulnerability",
+   "published_date": "2026-12-22T07:00:00+07:00",
+   "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-138442",
+   "vendor": "ServiceNow",
+   "product": "ServiceNow AI Platform",
+   "ransomware": "Unknown"
+  },
+  {
+   "id": "02695a13cdadbe42",
+   "source": "CISA KEV",
+   "group": "Cyber Security",
+   "title": "CVE-2026-145459: Apple iOS and iPadOS SQL Injection Vulnerability",
+   "published_date": "2026-12-22T07:00:00+07:00",
+   "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145459",
+   "vendor": "Apple",
+   "product": "iOS and iPadOS",
+   "ransomware": "Unknown"
+  }
+ ]
+}

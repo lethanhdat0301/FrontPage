@@ -1,0 +1,134 @@
+# FPT Tech Pulse
+
+Front Page công nghệ cho giao ban tập đoàn sáng thứ 2. Gồm phần thu thập tin từ 25 nguồn ưu tiên, ba agent làm bản nháp có kiểm chứng, và trang web.
+
+## Trang bản tin
+
+Trang web nằm ở `web/`, không cần cài đặt hay build. Chạy thử:
+
+```powershell
+python -m http.server 5173 --directory web
+```
+
+Rồi mở `http://localhost:5173`. Trang có ba tab (Bản tin, Tín hiệu, Con số) và tự co giãn từ laptop xuống điện thoại.
+
+Nội dung trang nằm trong `web/issue.js`. File này được dựng từ tin đã thu thập, đừng sửa tay.
+
+### Làm số bản tin hàng tuần
+
+1. Thu thập tin: `python collector/collect.py` (xem mục dưới).
+2. Xem gợi ý: `python collector/build_issue.py shortlist` ghi ra `data/shortlist/week-<tuần>.json` các cụm tin nhiều nguồn cùng đưa, paper được bình chọn nhiều và lỗ hổng đang bị khai thác.
+3. Viết bản biên tập `data/editorial/week-<tuần>.json`: chọn tin, xếp lĩnh vực và mức ưu tiên, viết "chuyện gì", "vì sao quan trọng", "FPT nên làm gì". Mỗi tin ghi mã các bài gốc trong `items`. Lấy file của tuần trước làm mẫu.
+4. Dựng trang: `python collector/build_issue.py build`. Bước này lấy số nguồn, tên nguồn và link bài từ tin gốc rồi ghi ra `web/issue.js`. Nếu bản biên tập sai (mã bài không có, thiếu chữ, con số quá dài), lệnh báo hết các lỗi và không ghi file.
+
+Thêm `--week 2026-W52` vào bước 2 và 4 để làm cho tuần khác tuần hiện tại.
+
+Hai script trong `collector/` chỉ gợi ý và kiểm tra, không tự viết. Muốn có bản nháp viết sẵn cho bước 3 thì dùng ba agent ở mục dưới. Dù cách nào, người biên tập vẫn là người quyết định bản cuối.
+
+## Làm bản nháp bằng agent
+
+Ba agent trong `agents/` đọc tin đã thu thập, kiểm chứng rồi viết bản nháp:
+
+| Agent | Việc làm | Kết quả |
+| --- | --- | --- |
+| Crawl | Chọn khoảng 50 sự kiện đáng chú ý, tìm thêm nguồn cho tin chỉ có một nơi đưa, lấy toàn văn | `data/evidence/week-<tuần>.json` |
+| Verify | Rút từng khẳng định kèm câu trích. Code dò lại câu trích trong bài gốc, đếm nguồn độc lập và gắn nhãn | `data/verification/week-<tuần>.json` |
+| Tổng hợp | Viết 10 đến 12 tin từ các khẳng định đạt. Code kiểm lại từng câu và từng con số | `data/editorial/week-<tuần>.draft.json` và `data/review/week-<tuần>.md` |
+
+Cài một lần:
+
+```powershell
+python -m pip install -r requirements.txt
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+Mỗi tuần:
+
+1. Thu thập tin: `python collector/collect.py`.
+2. Chạy ba agent: `python agents/run_week.py all --week 2026-W52`.
+3. Đọc báo cáo `data/review/week-<tuần>.md`. Mỗi câu của bản nháp nằm cạnh câu trích và link bài gốc.
+4. Sửa bản nháp, rồi lưu thành `data/editorial/week-<tuần>.json`.
+5. Dựng trang: `python collector/build_issue.py build --week 2026-W52`.
+
+Không ghi `--week` thì máy lấy tuần hiện tại. Sáng thứ 2 đã sang tuần mới, nên lúc đó phải ghi rõ tuần vừa qua.
+
+Các agent không bao giờ ghi vào bản biên tập chính thức hay trang web. Nếu bản nháp cũ đã được sửa tay, lần chạy sau giữ nó lại dưới tên `week-<tuần>.draft.<giờ>.json`.
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| `python agents/run_week.py crawl` (hoặc `verify`, `summarize`) | Chạy riêng một agent |
+| `... --add <mã tin> <mã tin>` | Thêm tay tin trong `data/raw` vào danh sách cần kiểm chứng |
+| `... --limit 30` | Giảm số sự kiện để chạy rẻ hơn |
+| `... --budget-usd 10` | Đổi trần chi phí. Mặc định 20 USD |
+| `... --replay` | Phát lại lần chạy trọn gần nhất từ bản lưu, không cần mạng hay key |
+| `... --force` | Hỏi Claude và tải trang lại từ đầu |
+| `python -m unittest discover agents` | Chạy test, không cần mạng hay key |
+
+### Nhãn kiểm chứng
+
+| Nhãn | Nghĩa |
+| --- | --- |
+| Đã xác minh | Có câu trích từ ít nhất hai tổ chức độc lập, hoặc từ một nguồn hạng A |
+| Một nguồn | Chỉ một tổ chức đưa |
+| Theo công bố | Chỉ có lời của chính bên liên quan, bản nháp phải ghi rõ "theo ..." |
+| Mâu thuẫn | Các nguồn nói trái nhau, không đưa vào bản nháp |
+| Không có nguồn | Câu trích hoặc con số không khớp bài gốc, hoặc chỉ có trên trang ngoài danh sách tin cậy. Không đưa vào bản nháp |
+
+Bài dẫn lại nhau, bài cùng tổ chức, và cùng một paper trên arXiv với Hugging Face chỉ tính là một nguồn. Bài tìm thêm trên web chỉ được tính khi thuộc `agents/trusted_publishers.json`.
+
+**Con số chỉ được trích, không được tính.** Bài viết "tăng 3,000%" thì bản nháp viết "tăng 3.000%", không viết "31 lần". Tin nào có số không nằm trong câu trích, kể cả số viết bằng chữ, được trả lại cho Claude sửa một lần. Vẫn sai thì tin đó nằm ở mục "Cần người sửa" của báo cáo.
+
+Code chỉ biết câu trích có thật và con số có khớp. Câu tiếng Việt có nói đúng ý câu trích không thì người duyệt phải đọc. Phần "vì sao quan trọng" và "FPT nên làm gì" là nhận định của máy.
+
+### Chi phí, demo và hẹn giờ
+
+- **Chi phí:** ước tính 10 đến 15 USD mỗi tuần, chưa đo thực tế. Chạm trần thì dừng và giữ phần đã xong, chạy lại sẽ làm tiếp và không trả tiền lại cho phần cũ.
+- **Demo không cần mạng:** sau một lần chạy thật ra được bản nháp, `python agents/run_week.py all --replay` phát lại lần đó từ `data/recording/` và `data/llm-cache/`. Bước chọn tin và tải trang lấy từ bản ghi, bước kiểm chứng và viết bài chạy lại bằng câu trả lời đã lưu. Sau khi sửa prompt hoặc chạy `--force`, hãy chạy trọn `all` một lần rồi mới demo.
+- **Hẹn giờ:** dùng Task Scheduler của Windows chạy `collect.py` mỗi ngày và `run_week.py all` tối chủ nhật, để sáng thứ 2 còn thời gian duyệt.
+- **Nguồn không lấy được toàn văn** (thử ngày 24/12/2026): BBC, New York Times, PRX Quantum và Nature. Các bài này được kiểm bằng tiêu đề và tóm tắt trong feed. Danh sách từng tuần có trong báo cáo duyệt.
+
+## Thu thập tin
+
+Cần Python 3.10 trở lên. Riêng phần thu thập không cần cài thêm thư viện.
+
+```powershell
+python collector/collect.py
+```
+
+Kết quả nằm ở `data/raw/week-<năm>-W<tuần>.json`. Tuần tính từ thứ 2 đến chủ nhật theo giờ Việt Nam.
+
+- **Nên chạy mỗi ngày một lần.** Feed của arXiv chỉ chứa paper của ngày hôm đó, nên chạy thưa hơn sẽ sót paper. Tin mới được gộp vào file của tuần, không tạo tin trùng.
+- **Một nguồn lỗi không làm dừng các nguồn khác.** Bảng in ra cuối lần chạy cho biết nguồn nào lỗi; tin đã lấy trước đó vẫn được giữ.
+
+Tùy chọn:
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| `python collector/collect.py --week 2026-W51` | Lấy cho một tuần khác (chỉ lấy được tin mà feed còn giữ) |
+| `python collector/collect.py --only arxiv` | Chỉ chạy các nguồn có tên chứa "arxiv", để thử một nguồn |
+| `python -m unittest discover collector` | Chạy test, không cần mạng |
+
+## Cấu trúc một tin
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `id` | Mã tin, tính từ link |
+| `title`, `summary` | Tiêu đề và tóm tắt gốc của nguồn, đã bỏ HTML; tóm tắt tối đa 600 ký tự |
+| `source_url` | Link bài gốc |
+| `published_date` | Ngày đăng, giờ Việt Nam |
+| `source`, `group`, `org`, `rank` | Tên nguồn, nhóm (lab), tổ chức đứng sau, hạng uy tín A–E |
+| `collected_at` | Thời điểm script lấy tin |
+| `extra` | Thông tin riêng của nguồn: lượt vote (Hugging Face), hãng và sản phẩm (CISA KEV) |
+
+## Thêm hoặc bớt nguồn
+
+Sửa `collector/sources.json`. Mỗi nguồn cần `name`, `group`, `org`, `rank`, `url` và `type`:
+
+- `feed`: RSS, Atom hoặc RDF (gồm cả API của arXiv)
+- `hf_papers`: API Daily Papers của Hugging Face
+- `cisa_kev`: danh sách lỗ hổng đang bị khai thác của CISA
+
+## Hạn chế đã biết
+
+- **Các feed của nature.com không dùng được:** trang chặn truy cập tự động (lần tải đầu được, các lần sau trả về trang kiểm tra trình duyệt). Vì vậy Nature – Quantum information đã được thay bằng PRX Quantum và Quantum Journal, hai tạp chí quantum có bình duyệt.
+- `collect.py` chỉ thu thập. Gộp tin trùng giữa các báo và chấm điểm chỉ có ở mức gợi ý (`build_issue.py shortlist`, so tiêu đề nên còn sót); phần "So what" do người biên tập viết, hoặc sửa từ bản nháp của agent.
