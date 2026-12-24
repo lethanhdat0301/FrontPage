@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "collector"))
 import build_issue  # noqa: E402
+import check  # noqa: E402
 import collect  # noqa: E402
 import store  # noqa: E402
 from fetch import fetch_fulltext, is_public_url  # noqa: E402
@@ -81,6 +82,24 @@ def _merge(picks: list[dict], by_id: dict[str, dict]) -> list[dict]:
     return merged
 
 
+def _take(chosen: list[dict], limit: int) -> list[dict]:
+    """Giữ `limit` sự kiện, chia đều cho các lĩnh vực. Claude xếp sự kiện quan trọng nhất lên đầu.
+
+    Lượt một lấy sự kiện đứng đầu của mỗi lĩnh vực, lượt hai lấy sự kiện thứ nhì, cho tới khi đủ số.
+    Nhờ vậy một lần chạy thử với --limit nhỏ vẫn có tin của cả tuần, không chỉ của lĩnh vực đứng đầu danh sách.
+    """
+    if len(chosen) <= limit:
+        return chosen
+    by_field: dict[int, list[dict]] = {}
+    for candidate in chosen:
+        by_field.setdefault(candidate["field"], []).append(candidate)
+    kept: list[int] = []
+    for turn in range(max(map(len, by_field.values()), default=0)):
+        kept += [id(queue[turn]) for queue in by_field.values() if turn < len(queue)]
+    kept = kept[:max(limit, 0)]
+    return [c for c in chosen if id(c) in kept]
+
+
 def triage(raw: dict, llm, fields: list[str], limit: int, add: list[str]) -> tuple[list[dict], list[str]]:
     by_id = {it["id"]: it for it in raw["items"]}
     unknown = [i for i in add if i not in by_id]
@@ -97,11 +116,12 @@ def triage(raw: dict, llm, fields: list[str], limit: int, add: list[str]) -> tup
             raise
         answer = llm.ask("triage-safe", load_prompt("triage"), _triage_prompt({**raw, "items": left}, fields), TRIAGE_SCHEMA)
         warnings.append(f"{exc} Tin của {', '.join(SECURITY_SOURCES)} chưa được xét. Tin nào cần thì thêm tay bằng --add.")
-    chosen = _merge(answer["candidates"], by_id)[:limit]
-    for candidate in chosen:
+    merged = _merge(answer["candidates"], by_id)
+    for candidate in merged:
         candidate["kind"] = "paper" if all(build_issue.is_paper(by_id[i]) for i in candidate["ids"]) else "news"
         if not 0 <= candidate["field"] < len(fields):
             candidate["field"] = 0
+    chosen = _take(merged, limit)
     warnings += [f"Lĩnh vực \"{name}\" chỉ có {count} ứng viên."
                  for i, name in enumerate(fields)
                  if (count := sum(c["field"] == i for c in chosen)) < MIN_PER_FIELD]
@@ -163,10 +183,12 @@ def _doc(number: int, item: dict) -> dict:
             "fulltext": "", "fulltext_status": "feed_only" if item["source"] == "CISA KEV" else "failed", "error": None}
 
 
-def _search(candidate: dict, week: str, llm) -> dict:
+def _search(candidate: dict, week: str, llm, trusted: set[str]) -> dict:
     start, end = collect.week_bounds(week)
     known = "\n".join(f"- {d['source']} ({d['published_date']}): {d['title']}\n  {d['summary']}\n  {d['url']}" for d in candidate["docs"])
-    user = (f"Tuần {start:%Y-%m-%d} đến {end - timedelta(days=1):%Y-%m-%d}. Các bài đã có về sự kiện:\n" + as_data("bai_da_co", known))
+    # Danh sách lấy từ đúng file mà bước kiểm chứng dùng để đếm nguồn, để prompt và code không lệch nhau.
+    user = (f"Tuần {start:%Y-%m-%d} đến {end - timedelta(days=1):%Y-%m-%d}. Các bài đã có về sự kiện:\n" + as_data("bai_da_co", known)
+            + "\n\nCác trang được tính là nguồn độc lập:\n" + ", ".join(sorted(trusted)))
     return llm.ask(f"search-{candidate['id']}", load_prompt("search"), user, SEARCH_SCHEMA, effort="low", search_uses=EXTRA_SOURCES)
 
 
@@ -209,18 +231,25 @@ def run(week: str, llm, *, limit: int = 50, add=(), replay: bool = False, force:
 
     def search(candidate: dict) -> str | None:
         try:
-            found = _search(candidate, week, llm)
+            found = _search(candidate, week, llm, trusted)
         except STOP_THE_RUN:
             raise
         except LLMError as exc:
             return f"Không tìm thêm được nguồn cho \"{candidate['docs'][0]['title']}\": {exc}"
-        _add_found(candidate, found["articles"], is_public_url)
+        # Trang ngoài danh sách không được tính là nguồn, nên không tải về và không tốn tiền kiểm chứng.
+        outside = [a for a in found["articles"] if not check.is_trusted(a["url"], trusted)]
+        candidate["search"] = {"returned": len(found["articles"]), "outside_trusted": len(outside)}
+        _add_found(candidate, [a for a in found["articles"] if a not in outside], is_public_url)
         return None
 
+    trusted = check.load_trusted()
     lonely = [c for c in candidates if c["kind"] in ("news", "manual") and len({d["org"] for d in c["docs"]}) == 1]
     with ThreadPoolExecutor(max_workers=4) as pool:
         warnings += [w for w in pool.map(search, lonely) if w]
-    LOG.info(f"Đã tìm thêm nguồn cho {len(lonely)} ứng viên chỉ có một tổ chức đưa tin.")
+    kept = sum(d["found_by"] == "search" for c in lonely for d in c["docs"])
+    outside = sum(c.get("search", {}).get("outside_trusted", 0) for c in lonely)
+    LOG.info(f"Đã tìm thêm nguồn cho {len(lonely)} ứng viên chỉ có một tổ chức đưa tin: nhận {kept} bài, "
+             f"bỏ {outside} bài ở trang ngoài danh sách tin cậy.")
 
     def fill(doc: dict) -> None:
         saved = old.get(doc["url"])

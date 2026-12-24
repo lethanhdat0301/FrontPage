@@ -26,6 +26,7 @@ SCHEMA = _object(
         text=TEXT,
         kind={"type": "string", "enum": ["số liệu", "sự kiện", "phát ngôn", "dự báo"]},
         evidence={"type": "array", "items": _object(doc_id=TEXT, quote=TEXT, self_reported={"type": "boolean"},
+                                                    stated_by={"type": ["string", "null"]},
                                                     citing={"type": ["string", "null"]})},
         conflicts={"type": "array", "items": _object(doc_id=TEXT, quote=TEXT, note=TEXT)},
     )},
@@ -89,3 +90,31 @@ def run(week: str, llm, *, workers: int = 4) -> dict:
     if stopped:
         raise stopped
     return result
+
+
+def relabel(week: str) -> tuple[dict, int]:
+    """Gắn nhãn lại kết quả kiểm chứng đã lưu bằng code hiện tại, không hỏi Claude. Trả về kết quả và số khẳng định đổi nhãn.
+
+    Dùng sau khi sửa code kiểm tra (đọc số, dò câu trích, đếm nguồn) mà không muốn trả tiền kiểm chứng lại.
+    """
+    evidence, saved = store.load("evidence", week), store.load("verification", week)
+    if saved["evidence_id"] != store.fingerprint(evidence):
+        raise store.MissingFile("Bằng chứng đã đổi sau lần kiểm chứng gần nhất. Chạy trước: "
+                                + store.MADE_BY["verification"].format(week))
+    trusted = check.load_trusted()
+    readable = {c["id"]: {d["doc_id"]: d for d in _readable(c)} for c in evidence["candidates"]}
+    changed = 0
+    for candidate in saved["candidates"]:
+        claims = []
+        for old in candidate["claims"]:
+            # Câu trích từng bị loại được dò lại. Phần trái ngược có trường `note`, phần chống đỡ thì không.
+            again = old["rejected_quotes"]
+            proposed = {**old, "evidence": old["evidence"] + [e for e in again if "note" not in e],
+                        "conflicts": old["conflicts"] + [e for e in again if "note" in e]}
+            claims.append(check.label_claim(proposed, readable[candidate["id"]], trusted))
+            changed += claims[-1]["label"] != old["label"]
+        candidate["claims"] = claims
+        if not candidate["error"]:
+            candidate["confidence"] = check.candidate_confidence(claims, candidate["sponsored"])
+    store.save("verification", week, saved)
+    return saved, changed

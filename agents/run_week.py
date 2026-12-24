@@ -1,6 +1,7 @@
 """Làm bản nháp bản tin tuần bằng ba agent: crawl, verify, summarize.
 
     python agents/run_week.py all --week 2026-W52
+    python agents/run_week.py relabel --week 2026-W52    # sau khi sửa code kiểm tra: gắn nhãn lại, không gọi Claude
 
 Chỉ ghi bản nháp và báo cáo. Không bao giờ ghi vào bản biên tập chính thức hay trang web.
 """
@@ -64,6 +65,11 @@ def _summarize(week: str, llm: LLM) -> bool:
 
 def _run(args: argparse.Namespace, week: str, client) -> int:
     collect.week_bounds(week)  # tuần viết sai thì báo ngay
+    if args.command == "relabel":
+        _, changed = verify.relabel(week)
+        LOG.info(f"Đã gắn nhãn lại bằng code hiện tại, không hỏi Claude: {changed} khẳng định đổi nhãn.\n"
+                 f"Viết lại bản nháp theo nhãn mới: python agents/run_week.py summarize --week {week}")
+        return 0
     llm = LLM(store.ROOT / "data" / "llm-cache", budget_usd=args.budget_usd, replay=args.replay, force=args.force, client=client)
     ok = True
     try:
@@ -83,9 +89,11 @@ def main(argv: list[str] | None = None, client=None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Làm bản nháp FPT Tech Pulse từ tin đã thu thập.")
-    parser.add_argument("command", choices=["crawl", "verify", "summarize", "all"])
+    parser.add_argument("command", choices=["crawl", "verify", "summarize", "all", "relabel"],
+                        help="relabel: gắn nhãn lại kết quả kiểm chứng đã lưu sau khi sửa code kiểm tra, không gọi Claude.")
     parser.add_argument("--week", help="Tuần cần làm, dạng 2026-W52. Mặc định là tuần hiện tại.")
-    parser.add_argument("--limit", type=int, default=50, help="Số ứng viên tối đa do máy chọn, chưa kể paper, lỗ hổng và tin thêm tay.")
+    parser.add_argument("--limit", type=int, default=50, help="Số ứng viên tối đa do máy chọn, chưa kể paper, lỗ hổng và tin thêm tay. "
+                             "Khi nhỏ hơn số sự kiện được chọn, máy giữ các sự kiện quan trọng nhất, chia đều cho các lĩnh vực.")
     parser.add_argument("--add", action="extend", nargs="+", default=[], metavar="MÃ_TIN", help="Thêm tay tin trong data/raw vào danh sách ứng viên.")
     parser.add_argument("--budget-usd", type=float, default=20.0, help="Dừng khi chi phí ước tính chạm mức này. Mặc định 20.")
     parser.add_argument("--replay", action="store_true", help="Phát lại lần chạy trọn gần nhất từ bản lưu, không cần mạng hay key. Bỏ qua --limit và --add.")

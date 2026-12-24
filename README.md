@@ -31,7 +31,7 @@ Ba agent trong `agents/` đọc tin đã thu thập, kiểm chứng rồi viết
 
 | Agent | Việc làm | Kết quả |
 | --- | --- | --- |
-| Crawl | Chọn khoảng 50 sự kiện đáng chú ý, tìm thêm nguồn cho tin chỉ có một nơi đưa, lấy toàn văn | `data/evidence/week-<tuần>.json` |
+| Crawl | Chọn khoảng 50 sự kiện đáng chú ý, tìm thêm nguồn ở các trang tin cậy cho tin chỉ có một nơi đưa, lấy toàn văn | `data/evidence/week-<tuần>.json` |
 | Verify | Rút từng khẳng định kèm câu trích. Code dò lại câu trích trong bài gốc, đếm nguồn độc lập và gắn nhãn | `data/verification/week-<tuần>.json` |
 | Tổng hợp | Viết 10 đến 12 tin từ các khẳng định đạt. Code kiểm lại từng câu và từng con số | `data/editorial/week-<tuần>.draft.json` và `data/review/week-<tuần>.md` |
 
@@ -58,10 +58,12 @@ Các agent không bao giờ ghi vào bản biên tập chính thức hay trang w
 | --- | --- |
 | `python agents/run_week.py crawl` (hoặc `verify`, `summarize`) | Chạy riêng một agent |
 | `... --add <mã tin> <mã tin>` | Thêm tay tin trong `data/raw` vào danh sách cần kiểm chứng |
-| `... --limit 30` | Giảm số sự kiện để chạy rẻ hơn |
+| `... --limit 30` | Giảm số sự kiện để chạy rẻ hơn. Máy giữ các sự kiện quan trọng nhất, chia đều cho các lĩnh vực |
 | `... --budget-usd 10` | Đổi trần chi phí. Mặc định 20 USD |
 | `... --replay` | Phát lại lần chạy trọn gần nhất từ bản lưu, không cần mạng hay key |
 | `... --force` | Hỏi Claude và tải trang lại từ đầu |
+| `python agents/run_week.py relabel` | Gắn nhãn lại kết quả kiểm chứng đã lưu bằng code hiện tại. Không gọi Claude |
+| `python agents/evaluate.py` | In bảng điểm của tuần từ các file đã lưu. Không gọi Claude |
 | `python -m unittest discover agents` | Chạy test, không cần mạng hay key |
 
 ### Nhãn kiểm chứng
@@ -69,20 +71,40 @@ Các agent không bao giờ ghi vào bản biên tập chính thức hay trang w
 | Nhãn | Nghĩa |
 | --- | --- |
 | Đã xác minh | Có câu trích từ ít nhất hai tổ chức độc lập, hoặc từ một nguồn hạng A |
-| Một nguồn | Chỉ một tổ chức đưa |
-| Theo công bố | Chỉ có lời của chính bên liên quan, bản nháp phải ghi rõ "theo ..." |
+| Một nguồn | Chỉ một tổ chức tự xác nhận |
+| Theo công bố | Chỉ có lời của chính bên liên quan, do họ tự đăng hoặc được báo thuật lại. Bản nháp phải ghi rõ "theo ..." |
 | Mâu thuẫn | Các nguồn nói trái nhau, không đưa vào bản nháp |
 | Không có nguồn | Câu trích hoặc con số không khớp bài gốc, hoặc chỉ có trên trang ngoài danh sách tin cậy. Không đưa vào bản nháp |
 
-Bài dẫn lại nhau, bài cùng tổ chức, và cùng một paper trên arXiv với Hugging Face chỉ tính là một nguồn. Bài tìm thêm trên web chỉ được tính khi thuộc `agents/trusted_publishers.json`.
+Bài dẫn lại nhau, bài cùng tổ chức, và cùng một paper trên arXiv với Hugging Face chỉ tính là một nguồn. Nhiều báo cùng thuật lại lời một công ty thì vẫn là lời của công ty đó, không phải nhiều nguồn. Bước tìm thêm trên web chỉ nhận bài ở các trang trong `agents/trusted_publishers.json`; muốn thêm bớt trang thì sửa file đó, prompt tự dùng theo.
 
 **Con số chỉ được trích, không được tính.** Bài viết "tăng 3,000%" thì bản nháp viết "tăng 3.000%", không viết "31 lần". Tin nào có số không nằm trong câu trích, kể cả số viết bằng chữ, được trả lại cho Claude sửa một lần. Vẫn sai thì tin đó nằm ở mục "Cần người sửa" của báo cáo.
 
-Code chỉ biết câu trích có thật và con số có khớp. Câu tiếng Việt có nói đúng ý câu trích không thì người duyệt phải đọc. Phần "vì sao quan trọng" và "FPT nên làm gì" là nhận định của máy.
+Ngày tháng và số trong tên sản phẩm cũng được dò như con số. Chữ số dính liền trong tên như "W3C" thì không.
+
+Code chỉ biết câu trích có thật và con số có khớp. Câu tiếng Việt có nói đúng ý câu trích không thì người duyệt phải đọc. Phần "vì sao quan trọng" và "FPT nên làm gì" là nhận định của máy, viết dựa trên mô tả FPT trong `agents/prompts/fpt_context.md`. QACI nên đọc và sửa file đó cho đúng; đừng ghi con số vào đó.
+
+Mỗi trường có giới hạn độ dài, ghi ở `LIMITS` trong `agents/summarize.py`. Tin dài quá được trả lại cho Claude viết gọn một lần. Vẫn dài thì tin ở lại bản nháp và báo cáo có cảnh báo để người duyệt cắt.
+
+### Chấm điểm sau khi sửa prompt hoặc code
+
+`agents/evaluate.py` đếm từ các file đã lưu: tin bị báo thiếu số, câu trích không khớp, bài tìm thêm dùng được, số tin mỗi lĩnh vực, tin của bản viết tay có trong bản nháp, chi phí từng bước. Cách dùng:
+
+```powershell
+python agents/evaluate.py --week 2026-W52 --save data/review/week-2026-W52.scores-truoc.json
+```
+
+Sửa prompt, chạy lại tuần đó, rồi so:
+
+```powershell
+python agents/evaluate.py --week 2026-W52 --against data/review/week-2026-W52.scores-truoc.json
+```
+
+Sửa prompt của bước nào thì lần chạy sau trả tiền lại cho bước đó. Chỉ sửa code kiểm tra (đọc số, dò câu trích, đếm nguồn) thì chạy `relabel` rồi `summarize`, chỉ tốn tiền viết lại bản nháp.
 
 ### Chi phí, demo và hẹn giờ
 
-- **Chi phí:** ước tính 10 đến 15 USD mỗi tuần, chưa đo thực tế. Chạm trần thì dừng và giữ phần đã xong, chạy lại sẽ làm tiếp và không trả tiền lại cho phần cũ.
+- **Chi phí:** lần chạy thật tuần 2026-W52 hết 13,07 USD (chọn tin 1,03; tìm thêm nguồn 6,30; kiểm chứng 4,83; viết 0,90). Chạm trần thì dừng và giữ phần đã xong, chạy lại sẽ làm tiếp và không trả tiền lại cho phần cũ.
 - **Demo không cần mạng:** sau một lần chạy thật ra được bản nháp, `python agents/run_week.py all --replay` phát lại lần đó từ `data/recording/` và `data/llm-cache/`. Bước chọn tin và tải trang lấy từ bản ghi, bước kiểm chứng và viết bài chạy lại bằng câu trả lời đã lưu. Sau khi sửa prompt hoặc chạy `--force`, hãy chạy trọn `all` một lần rồi mới demo.
 - **Hẹn giờ:** dùng Task Scheduler của Windows chạy `collect.py` mỗi ngày và `run_week.py all` tối chủ nhật, để sáng thứ 2 còn thời gian duyệt.
 - **Nguồn không lấy được toàn văn** (thử ngày 24/12/2026): BBC, New York Times, PRX Quantum và Nature. Các bài này được kiểm bằng tiêu đề và tóm tắt trong feed. Danh sách từng tuần có trong báo cáo duyệt.

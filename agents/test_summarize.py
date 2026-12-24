@@ -175,6 +175,12 @@ class RunTest(Folder):
             self.assertNotIn(hidden, prompt)
         self.assertIsNone(result["draft"])
 
+    def test_model_is_told_whose_statement_a_quote_relays(self):
+        relayed = made("x:c5", "Hãng nói mô hình nhanh hơn", "theo_cong_bo", ("d1", Q3))
+        relayed["evidence"][0]["stated_by"] = "Acme"
+        self.run_week([story()], claims=[*CLAIMS.values(), relayed])
+        self.assertIn(f'Báo A (thuật lại lời Acme): "{Q3}"', self.model.asked[0]["user"])
+
     def test_bad_story_fixed_on_second_try(self):
         result = self.run_week([story(lead=True), story(title="Tăng 31 lần")], [story(title="Đã sửa")])
         self.assertEqual([x["title"] for x in result["draft"]["stories"]], ["Tấn công mạng tăng vọt", "Đã sửa"])
@@ -189,6 +195,46 @@ class RunTest(Folder):
         self.assertIn("31 lần", result["rejected"][0]["problems"][0])
         self.assertEqual([x.get("lead") for x in result["draft"]["stories"]], [None, True])
         self.assertTrue(any("tin chính" in w for w in result["warnings"]))
+
+    def test_long_field_is_sent_back_once_and_the_shorter_version_is_used(self):
+        wordy = "Tấn công mạng tăng vọt " * 4
+        result = self.run_week([story(title=wordy, lead=True), story()], [story(title="Đã gọn", lead=True)])
+        self.assertEqual([x["title"] for x in result["draft"]["stories"]], ["Đã gọn", "Tấn công mạng tăng vọt"])
+        self.assertEqual(self.model.names(), ["summarize", "summarize-fix"])
+        self.assertIn("title: dài 91 ký tự, tối đa 70", self.model.asked[1]["user"])
+        self.assertFalse(any("dài" in w for w in result["warnings"]))
+
+    def test_story_still_too_long_stays_in_the_draft_with_a_warning(self):
+        wordy = story(why="Khách hàng sẽ hỏi FPT. " * 10, lead=True)
+        result = self.run_week([wordy, story()], [wordy])
+        self.assertEqual(len(result["draft"]["stories"]), 2)
+        self.assertEqual(result["rejected"], [])
+        self.assertTrue(any("Tấn công mạng tăng vọt" in w and "why: dài" in w for w in result["warnings"]))
+
+    def test_shortening_that_breaks_the_story_keeps_the_long_version(self):
+        wordy = "Tấn công mạng tăng vọt " * 4
+        result = self.run_week([story(title=wordy, lead=True), story()], [story(title="Tăng 31 lần", lead=True)])
+        self.assertEqual([x["title"] for x in result["draft"]["stories"]], [wordy, "Tấn công mạng tăng vọt"])
+        self.assertEqual(result["rejected"], [])
+        self.assertTrue(any("title: dài" in w for w in result["warnings"]))
+
+    def test_sentence_fields_are_measured_as_they_appear_in_the_draft(self):
+        long_what = [s("Cuộc gọi tăng 3.000%. " * 10, "x:c1"), s("Công ty tuyển 500 kỹ sư. " * 10, "x:c2")]
+        self.assertEqual(len(summarize.length_problems(story(what=long_what))), 1)
+        self.assertEqual(summarize.length_problems(story()), [])
+
+    def test_model_is_given_the_fpt_context_file(self):
+        self.run_week([story()])
+        context = llm.load_prompt("fpt_context")
+        self.assertIn("FPT", context)
+        self.assertIn(context, self.model.asked[0]["user"])
+        self.assertEqual(summarize.numcheck.parse_numbers(context, "vi"), [])  # số trong đây sẽ bị coi là số không có nguồn
+
+    def test_prompt_states_the_same_limits_as_the_code(self):
+        prompt = llm.load_prompt("summarize")
+        for name, limit in summarize.LIMITS.items():
+            with self.subTest(name):
+                self.assertRegex(prompt, rf"`{name}`[^`\n]*tối đa {limit} ký tự")
 
     def test_story_not_returned_on_second_try_is_kept_for_the_editor(self):
         result = self.run_week([story(lead=True), story(title="Tăng 31 lần")], [])

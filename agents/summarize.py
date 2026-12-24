@@ -21,6 +21,9 @@ MIN_STORIES = 10
 SECURITY_FIELD = "An ninh mạng"
 SENTENCE_FIELDS = ("headline", "summary", "what")
 PLAIN_FIELDS = ("short", "title", "why", "todo")
+# Số ký tự tối đa của từng trường. prompts/summarize.md ghi đúng các số này, có test giữ cho hai bên khớp nhau.
+# Mức của summary, what, why, todo lấy theo bản tin QACI viết tay tuần 2026-W52, cộng thêm một ít.
+LIMITS = {"short": 25, "title": 70, "headline": 60, "summary": 250, "what": 400, "why": 160, "todo": 150}
 # "theo dõi", "tiếp theo" không phải là dẫn lời ai.
 ATTRIBUTION = re.compile(r"(?<!tiếp )(?<!kéo )\btheo\b(?! (?:dõi|đuổi|đó|hướng))|công bố|cho biết|tuyên bố", re.IGNORECASE)
 
@@ -56,6 +59,25 @@ def quoted_docs(claim: dict, docs: dict[str, dict]) -> list[tuple[str, dict]]:
     """Các cặp (câu trích, bài) của một khẳng định."""
     candidate = claim["id"].rpartition(":")[0]
     return [(e["quote"], docs[f"{candidate}:{e['doc_id']}"]) for e in claim["evidence"]]
+
+
+def said_by(entry: dict, doc: dict) -> str:
+    """Tên nguồn của một câu trích, kèm tên bên được thuật lại lời nếu có."""
+    who = entry.get("stated_by")
+    return f"{doc['source']} (thuật lại lời {who})" if who else doc["source"]
+
+
+def field_text(story: dict, name: str) -> str:
+    """Chữ của một trường đúng như sẽ nằm trong bản nháp."""
+    if name in SENTENCE_FIELDS:
+        return " ".join(x["text"].strip() for x in sentences(story, name))
+    return story[name].strip()
+
+
+def length_problems(story: dict) -> list[str]:
+    """Các trường dài quá mức. Lỗi loại này được nhờ sửa một lần, nhưng không làm tin bị loại."""
+    return [f"{name}: dài {len(text)} ký tự, tối đa {limit}. Viết gọn lại, giữ nguyên ý và mã khẳng định."
+            for name, limit in LIMITS.items() if len(text := field_text(story, name)) > limit]
 
 
 def check_story(story: dict, claims: dict[str, dict], docs: dict[str, dict], fields: list[str], priorities: list[str]) -> list[str]:
@@ -129,7 +151,7 @@ def to_editorial(stories: list[dict], claims: dict[str, dict], docs: dict[str, d
         if position == lead:
             entry["lead"] = True
         entry |= {"short": story["short"], "title": story["title"]}
-        entry |= {name: " ".join(x["text"].strip() for x in sentences(story, name)) for name in SENTENCE_FIELDS}
+        entry |= {name: field_text(story, name) for name in SENTENCE_FIELDS}
         entry |= {"why": story["why"], "todo": story["todo"]}
         if story["number"]:
             entry["number"] = {"value": story["number"]["value"], "meaning": story["number"]["meaning"]}
@@ -154,9 +176,11 @@ def _prompt(week: str, candidates: list[dict], claims: dict[str, dict], docs: di
             lines.append(f"Ghi chú: {candidate['notes']}")
         for claim in (c for c in candidate["claims"] if c["id"] in claims):
             lines.append(f"- [{claim['id']}] ({claim['label']}, {claim['kind']}) {claim['text']}")
-            lines += [f"    {doc['source']}: \"{quote}\"" for quote, doc in quoted_docs(claim, docs)]
+            lines += [f"    {said_by(entry, doc)}: \"{quote}\""
+                      for entry, (quote, doc) in zip(claim["evidence"], quoted_docs(claim, docs))]
         events.append("\n".join(lines))
     parts = [f"Tuần {week}.",
+             "Về FPT, để viết `why` và `todo`:\n" + load_prompt("fpt_context"),
              "Lĩnh vực (`field`):\n" + "\n".join(f"{i}. {name}" for i, name in enumerate(fields)),
              "Mức ưu tiên (`priority`):\n" + "\n".join(f"{i}. {name}" for i, name in enumerate(priorities)),
              "Các sự kiện đã kiểm chứng:\n" + as_data("su_kien", "\n\n".join(events))]
@@ -223,12 +247,13 @@ def run(week: str, llm) -> dict:
     def problems_of(story: dict) -> list[str]:
         return check_story(story, claims, docs, fields, priorities)
 
-    problems = [problems_of(story) for story in stories]
-    bad = [n for n, found in enumerate(problems) if found]
+    problems = [problems_of(story) for story in stories]  # lỗi làm tin bị loại
+    too_long = [length_problems(story) for story in stories]  # lỗi chỉ cần viết gọn lại
+    bad = [n for n in range(len(stories)) if problems[n] or too_long[n]]
     if bad:
-        LOG.info(f"{len(bad)}/{len(stories)} tin có lỗi, đang nhờ Claude sửa một lần.")
+        LOG.info(f"{len(bad)}/{len(stories)} tin cần sửa, đang nhờ Claude sửa một lần.")
         try:
-            fixed = write("summarize-fix", _fix_prompt(prompt, [(stories[n], problems[n]) for n in bad]))
+            fixed = write("summarize-fix", _fix_prompt(prompt, [(stories[n], problems[n] + too_long[n]) for n in bad]))
         except STOP_THE_RUN:
             raise
         except LLMError as exc:
@@ -236,11 +261,16 @@ def run(week: str, llm) -> dict:
             warnings.append(f"Không sửa được các tin lỗi: {exc}")
         if len(fixed) == len(bad):  # lệch số lượng thì không biết tin nào ứng với tin nào, giữ bản cũ cho người sửa
             for n, story in zip(bad, fixed):
-                stories[n], problems[n] = story, problems_of(story)
+                found = problems_of(story)
+                if found and not problems[n]:
+                    continue  # bản viết gọn lại làm hỏng nội dung: giữ bản dài cho người duyệt tự cắt
+                stories[n], problems[n], too_long[n] = story, found, length_problems(story)
 
     good = [story for story, found in zip(stories, problems) if not found]
     result["stories"] = good
     result["rejected"] = [{"story": story, "problems": found} for story, found in zip(stories, problems) if found]
+    warnings += [f"Tin \"{story['title'].strip()}\" còn dài quá mức, người duyệt cần cắt bớt. {' '.join(long)}"
+                 for story, found, long in zip(stories, problems, too_long) if long and not found]
     if not good:
         warnings.append("Không có tin nào đạt kiểm tra.")
         return result

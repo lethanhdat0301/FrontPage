@@ -227,3 +227,17 @@ Người dùng yêu cầu thử skill này cho phần crawl. Thử ngày 24/12/2
 
 1. **Tài khoản Claude API:** giả định chưa có. Dựng toàn bộ code và test bằng phản hồi giả trước; chất lượng sàng lọc, trích dẫn và văn phong chỉ đánh giá được khi có key dùng được `claude-opus-5-6` và `web_search`.
 2. **Độ nóng Hacker News:** không làm trong bản đầu. Thêm sau được mà không đổi thiết kế: tra điểm/bình luận HN cho mỗi ứng viên, lưu vào `verification.buzz`, không dùng để xác minh.
+
+## 10. Sửa sau lần chạy thật đầu tiên (2026-12-25)
+
+Lần chạy thật tuần 2026-W52 (94 lời gọi, 13,07 USD, bản nháp 12 tin) cho thấy năm chỗ thiết kế và code lệch nhau. Các sửa đổi dưới đây thay cho phần tương ứng ở mục 5.
+
+1. **Tìm thêm nguồn chỉ nhận trang tin cậy.** Trước đây prompt bảo tìm "báo lớn" còn code chỉ đếm 24 tên miền, nên 46 trong 55 bài tìm về không được tính mà vẫn tốn tiền kiểm chứng (21% số câu trích). Nay danh sách trong `trusted_publishers.json` được đưa vào tin nhắn của bước tìm, và code bỏ bài ở trang khác trước khi tải. Số bài bị bỏ được ghi vào `candidate["search"]`.
+2. **Đọc số.** Ngày viết sau một chữ ("ngày 30/11") nay được đọc là ngày. "284B-parameter", "third quarter", "dual", "30×" và "10 lần thử" được đọc đúng. Chữ số dính liền sau chữ cái ("W3C") là một phần của tên, trừ "Q3". Tên có số viết rời ("Atlas 950") vẫn phải có trong câu trích.
+3. **Trường `stated_by`** trong trích dẫn: tên bên đưa ra lời đó khi báo chỉ thuật lại. Câu trích có `stated_by` không được đếm là nguồn độc lập và không được hưởng quy tắc "một nguồn hạng A là đủ"; khẳng định chỉ có loại câu trích này mang nhãn `theo_cong_bo`. `citing` chỉ còn dùng cho báo dẫn báo.
+4. **`--limit`.** Claude xếp sự kiện theo độ quan trọng. Khi phải cắt, code lấy lần lượt sự kiện đứng đầu của từng lĩnh vực.
+5. **Tổng hợp.** Prompt có mô tả FPT (`prompts/fpt_context.md`), định nghĩa ba mức ưu tiên, quy tắc cân lĩnh vực và giới hạn ký tự cho từng trường. Giới hạn nằm ở `summarize.LIMITS`, có test giữ cho prompt và code khớp nhau. Tin quá dài được nhờ sửa một lần và không bị loại vì lý do này.
+
+Thêm hai công cụ không gọi Claude: `run_week.py relabel` gắn nhãn lại kết quả kiểm chứng đã lưu, và `evaluate.py` in bảng điểm từng bước, có thể so với điểm đã lưu.
+
+Chưa làm: câu trích tiếng Nhật, tiếng Trung không có dấu cách vẫn bị coi là quá ngắn (1 trong 792 câu trích của W52).

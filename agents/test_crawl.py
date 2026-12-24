@@ -69,6 +69,18 @@ class TriageTest(unittest.TestCase):
         found, _ = self.triage([item("a"), item("b"), item("k", source="CISA KEV", rank="A")], [pick("a"), pick("b")], limit=1)
         self.assertEqual([(c["id"], c["kind"]) for c in found], [("a", "news"), ("k", "kev")])
 
+    def test_small_limit_takes_the_top_of_every_field_not_the_first_topic(self):
+        items = [item(x) for x in "abcdef"]
+        picks = [pick("a"), pick("b"), pick("c"), pick("d", field=1), pick("e", field=1), pick("f")]
+        self.assertEqual([c["id"] for c in self.triage(items, picks, limit=3)[0]], ["a", "b", "d"])
+        self.assertEqual([c["id"] for c in self.triage(items, picks, limit=5)[0]], ["a", "b", "c", "d", "e"])
+        self.assertEqual([c["id"] for c in self.triage(items, picks, limit=0)[0]], [])
+
+    def test_field_outside_list_counts_as_first_field_when_limiting(self):
+        items = [item(x) for x in "abc"]
+        found, _ = self.triage(items, [pick("a"), pick("b", field=9), pick("c", field=1)], limit=2)
+        self.assertEqual([(c["id"], c["field"]) for c in found], [("a", 0), ("c", 1)])
+
     def test_triage_always_adds_papers_kev_and_manual(self):
         papers = [item(f"p{n:02}", source="Hugging Face Daily Papers", rank="E", upvotes=n, arxiv_id=f"2612.{n}") for n in range(12)]
         items = [item("a"), item("m"), item("k", source="CISA KEV", rank="A"), *papers]
@@ -151,6 +163,27 @@ class RunTest(Folder):
                          ["https://reuters.com/1", "https://apnews.com/2", "https://ft.com/3"])
         extra = docs[1]
         self.assertEqual((extra["item_id"], extra["rank"], extra["org"], extra["fulltext_status"]), (None, "?", "Reuters", "ok"))
+
+    def test_search_is_told_which_sites_count(self):
+        self.run_week([item("c")], [pick("c")])
+        asked = self.model.asked[1]["user"]
+        for site in ("reuters.com", "vnexpress.net", "bleepingcomputer.com"):
+            self.assertIn(site, asked)
+
+    def test_search_result_outside_trusted_list_is_dropped_and_counted(self):
+        def found(url):
+            return {"url": url, "publisher": "P", "title": "T", "published_date": None}
+        search = {"articles": [found("https://gbhackers.com/1"), found("https://www.reuters.com/2"), found("https://thenextweb.com/3")]}
+        result = self.run_week([item("c")], [pick("c")], search)
+        candidate = self.candidate(result, "c")
+        self.assertEqual([d["url"] for d in candidate["docs"] if d["found_by"] == "search"], ["https://www.reuters.com/2"])
+        self.assertEqual(candidate["search"], {"returned": 3, "outside_trusted": 2})
+        self.assertEqual(self.fetched, ["https://c.example.com/bai", "https://www.reuters.com/2"])
+
+    def test_broken_link_from_search_does_not_stop_the_run(self):
+        search = {"articles": [{"url": "http://[::1", "publisher": "P", "title": "T", "published_date": None}]}
+        candidate = self.candidate(self.run_week([item("c")], [pick("c")], search), "c")
+        self.assertEqual((len(candidate["docs"]), candidate["search"]), (1, {"returned": 1, "outside_trusted": 1}))
 
     def test_refused_search_keeps_candidate_with_warning(self):
         result = self.run_week([item("c")], [pick("c")], llm.Refused("từ chối"))

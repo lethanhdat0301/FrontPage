@@ -30,7 +30,10 @@ WORDS = {
     "en": {"one": 1, "two": 2, "both": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
            "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
            "seventeen": 17, "eighteen": 18, "nineteen": 19, "a": 1, "an": 1, "half": "0.5", "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
-           "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90},
+           "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+           # Bài tiếng Anh viết "third quarter", "dual-teacher" ở chỗ bản tiếng Việt viết "quý 3", "hai mô hình thầy".
+           "dual": 2, "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8,
+           "ninth": 9, "tenth": 10},
 }
 MULTIPLES = {
     "vi": {"gấp đôi": "2", "gấp ba": "3", "một nửa": "0.5", "phân nửa": "0.5"},
@@ -50,7 +53,7 @@ CURRENCY_SIGNS = {"nt$": "TWD", "hk$": "HKD", "s$": "SGD", "a$": "AUD", "c$": "C
 UNITS = [  # xét theo thứ tự, mẫu dài đứng trước
     ("pp", r"điểm phần trăm|điểm\s*%|percentage points?"),
     ("%", r"%|phần trăm|percent\b|per cent\b|pct\b"),
-    ("x", r"lần\b|times\b|fold\b|(?<=\d)x\b"),
+    ("x", r"lần\b(?!\s+(?:thử|bay|phóng|chạy|gọi|lặp|kiểm|quét)\b)|times\b|fold\b|(?<=\d)x\b|×|\$?\\times\$?"),
     ("TWD", r"twd\b|(?:tân )?đài tệ\b|đô la đài loan\b|(?:new )?taiwan(?:ese)? dollars?\b"),
     ("HKD", r"hkd\b|đô la (?:hồng kông|hong kong)\b|hong kong dollars?\b"),
     ("SGD", r"sgd\b|đô la (?:singapore|sing)\b|singapore dollars?\b"),
@@ -96,9 +99,9 @@ def _build(lang: str) -> re.Pattern:
       | (?P<multiple>\b(?:{_alternatives(MULTIPLES[lang])})\b(?!(?:\s+an?)?[\s-]+(?:{scales})\b))
       | (?P<number>
             (?P<times>\bgấp\s+)?
-            (?P<sign>(?<![A-Za-z])(?:US|NT|HK|[SACR])?\$|€|£|¥|₩|\bUSD\s?|\bEUR\s?)?\s?
+            (?:(?P<sign>(?<![A-Za-z])(?:US|NT|HK|[SACR])?\$|€|£|¥|₩|\bUSD\s?|\bEUR\s?)\s?)?
             (?:(?P<digits>\d+(?:[.,]\d+)*)|\b(?P<word>{_number_words(lang, scales)})\b)
-            (?:(?P<short>(?-i:[MBKkmb]))\b(?![-'’]))?
+            (?:(?P<short>(?-i:[MBKkmb]))\b(?!['’]|-\d))?
             (?P<scales>(?:[\s-]*(?:{scales})\b)*)
             (?:[\s-]*(?:{units}))?
         )
@@ -152,6 +155,13 @@ def _read_number(m: re.Match, lang: str) -> tuple[list[Decimal], int, str]:
     return values, scale, unit or sign or ("x" if m["times"] else "")
 
 
+def _inside_name(text: str, start: int) -> bool:
+    """Chữ số dính liền sau chữ cái thuộc về một cái tên: "W3C", "IPv6", "GPT4". Riêng "Q3" là quý 3, "FY2027" là năm tài chính."""
+    if start == 0 or not text[start - 1].isalpha():
+        return False
+    return not re.search(r"\b(?:Q|FY|CY)$", text[:start], re.IGNORECASE)
+
+
 def parse_numbers(text: str, lang: str) -> list[Num]:
     text = re.sub(r"\s+", " ", unicodedata.normalize("NFC", text))
     found: list[Num] = []
@@ -174,6 +184,8 @@ def parse_numbers(text: str, lang: str) -> list[Num]:
         elif m["multiple"]:
             found.append(Num(Decimal(MULTIPLES[lang][re.sub(r"\s+", " ", raw.lower())]), "x", raw))
         elif m["number"]:
+            if m["digits"] and not m["sign"] and _inside_name(text, m.start("digits")):
+                continue
             values, scale, unit = _read_number(m, lang)
             if previous and (scale != 1 or unit) and RANGE.fullmatch(text[previous[1]:m.start()]):
                 # "10 đến 15%", "5-10 tỷ": số đầu dùng chung đơn vị với số sau.

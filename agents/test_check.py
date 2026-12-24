@@ -90,6 +90,8 @@ class IndependentTest(unittest.TestCase):
              [a, doc("d2", "Reuters", found_by="search", url="https://www.reuters.com/x")], [ev("d1"), ev("d2")], 2),
             ("chính hãng nói về mình", [a, b], [ev("d1", self_reported=True), ev("d2")], 1),
             ("báo chỉ thuật lại lời hãng", [a, b], [ev("d1", self_reported=True), ev("d2", citing="d1")], 0),
+            ("hai báo cùng thuật lại lời một hãng", [a, b], [ev("d1", stated_by="Microsoft"), ev("d2", stated_by="Microsoft")], 0),
+            ("một báo thuật lại lời hãng, một báo tự xác nhận", [a, b], [ev("d1", stated_by="Microsoft"), ev("d2")], 1),
         ]
         for name, all_docs, evidence, expected in cases:
             with self.subTest(name):
@@ -144,6 +146,10 @@ class LabelTest(unittest.TestCase):
             ("chỉ trang ngoài danh sách tin cậy", [doc("d1", "Blog", found_by="search")], [ev("d1")], (), "khong_co_nguon"),
             ("trang lạ tự nhận là chính hãng", [doc("d1", "Blog", found_by="search")], [ev("d1", self_reported=True)], (), "khong_co_nguon"),
             ("bài không tồn tại", [a], [ev("d7")], (), "khong_co_nguon"),
+            ("hai báo cùng thuật lại lời hãng", [a, b], [ev("d1", stated_by="Microsoft"), ev("d2", stated_by="Microsoft")], (), "theo_cong_bo"),
+            ("thuật lại lời hãng và một báo tự xác nhận", [a, b], [ev("d1", stated_by="Microsoft"), ev("d2")], (), "mot_nguon"),
+            ("nguồn hạng A chỉ thuật lại lời hãng", [top], [ev("d9", stated_by="Microsoft")], (), "theo_cong_bo"),
+            ("trang lạ thuật lại lời hãng", [doc("d1", "Blog", found_by="search")], [ev("d1", stated_by="Microsoft")], (), "khong_co_nguon"),
         ]
         for name, all_docs, evidence, conflicts, expected in cases:
             with self.subTest(name):

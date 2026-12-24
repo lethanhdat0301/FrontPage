@@ -27,7 +27,9 @@ def _evidence(ids: list[str], claims: dict[str, dict], docs: dict[str, dict]) ->
     lines = []
     for claim in (claims[i] for i in ids if i in claims):
         lines.append(f"  - **{LABELS[claim['label']]}**: {_plain(claim['text'])}")
-        lines += [f"    - \"{_plain(quote)}\" ({_link(doc['source'], doc['url'])})" for quote, doc in summarize.quoted_docs(claim, docs)]
+        for entry, (quote, doc) in zip(claim["evidence"], summarize.quoted_docs(claim, docs)):
+            who = f", thuật lại lời {_plain(entry['stated_by'])}" if entry.get("stated_by") else ""
+            lines.append(f"    - \"{_plain(quote)}\" ({_link(doc['source'], doc['url'])}{who})")
     return lines
 
 

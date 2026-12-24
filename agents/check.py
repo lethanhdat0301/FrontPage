@@ -73,7 +73,10 @@ def load_trusted() -> set[str]:
 
 
 def is_trusted(url: str, trusted: set[str]) -> bool:
-    host = (urlsplit(url).hostname or "").lower()
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:  # link hỏng, thường do model chép sai
+        return False
     return any(host == domain or host.endswith("." + domain) for domain in trusted)
 
 
@@ -98,8 +101,15 @@ def _counts(doc: dict, trusted: set[str]) -> bool:
     return doc["found_by"] != "search" or is_trusted(doc["url"], trusted)
 
 
+def own_word(entry: dict) -> bool:
+    """Câu trích là lời của chính bên được nói tới: bài do họ đăng, hoặc bài báo chỉ thuật lại lời họ."""
+    return bool(entry.get("self_reported") or entry.get("stated_by"))
+
+
 def count_independent(evidence: list[dict], docs: dict[str, dict], trusted: set[str]) -> int:
     """Đếm số nguồn độc lập. Bài cùng tổ chức, cùng paper hoặc dẫn lại nhau được gom làm một.
+
+    Bài chỉ thuật lại lời của bên được nói tới không phải là nguồn độc lập, dù có mấy báo cùng thuật lại.
 
     Hai tên báo được coi là một khi chữ của tên này nằm trọn trong tên kia. Gom nhầm chỉ làm nhãn thấp đi.
     """
@@ -134,7 +144,7 @@ def count_independent(evidence: list[dict], docs: dict[str, dict], trusted: set[
         for b in names:
             if a[1] < b[1]:
                 join(a, b)
-    own_words = {find(("doc", e["doc_id"])) for e in counted if e.get("self_reported")}
+    own_words = {find(("doc", e["doc_id"])) for e in counted if own_word(e)}
     return len({find(("doc", e["doc_id"])) for e in counted} - own_words)
 
 
@@ -157,11 +167,12 @@ def label_claim(claim: dict, docs: dict[str, dict], trusted: set[str]) -> dict:
         label = "mau_thuan"
     else:
         independent = count_independent(evidence, docs, trusted)
-        if independent >= 2 or any(docs[e["doc_id"]]["rank"] == "A" for e in evidence):
+        # Nguồn hạng A tự đưa tin thì đủ. Nguồn hạng A thuật lại lời một hãng thì vẫn là lời của hãng.
+        if independent >= 2 or any(docs[e["doc_id"]]["rank"] == "A" and not e.get("stated_by") for e in evidence):
             label = "xac_minh"
         elif independent == 1:
             label = "mot_nguon"
-        elif any(e.get("self_reported") and _counts(docs[e["doc_id"]], trusted) for e in evidence):
+        elif any(own_word(e) and _counts(docs[e["doc_id"]], trusted) for e in evidence):
             label = "theo_cong_bo"
         else:
             label = "khong_co_nguon"  # chỉ có trên trang ngoài danh sách tin cậy

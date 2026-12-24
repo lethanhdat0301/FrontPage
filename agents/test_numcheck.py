@@ -62,6 +62,32 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(parse("100 tỷ đô la Singapore", "vi"), [num(10**11, "SGD")])
         self.assertEqual(parse("100 tỷ đô la", "vi"), [num(10**11, "USD")])
 
+    def test_date_after_a_word_is_still_a_date(self):
+        parse = numcheck.parse_numbers
+        self.assertEqual(parse("Ngày 30/11, Anthropic công bố", "vi"), [num(30), num(11, "month")])
+        self.assertEqual(parse("hạn chót là ngày 15/3/2027", "vi"), [num(15), num(3, "month"), num(2027)])
+
+    def test_short_scale_before_a_hyphenated_word(self):
+        parse = numcheck.parse_numbers
+        self.assertEqual(parse("a 284B-parameter model", "en"), [num(284 * 10**9)])
+        self.assertEqual(parse("a 256K-context stack", "en"), [num(256000)])
+        self.assertEqual(parse("3M's revenue", "en"), [num(3)])
+
+    def test_digits_inside_a_name_are_not_numbers(self):
+        parse = numcheck.parse_numbers
+        self.assertEqual(parse("hồ sơ của W3C và IPv6", "vi"), [])
+        self.assertEqual(parse("revenue in Q3 rose", "en"), [num(3)])
+        self.assertEqual(parse("guidance for FY2027", "en"), [num(2027)])
+        self.assertEqual(parse("USD2 billion", "en"), [num(2 * 10**9, "USD")])
+        self.assertEqual(parse("COVID-19", "en"), [num(19)])
+
+    def test_attempts_are_counted_not_multiplied(self):
+        parse = numcheck.parse_numbers
+        self.assertEqual(parse("10 lần thử mỗi tác vụ", "vi"), [num(10)])
+        self.assertEqual(parse("tăng 10 lần", "vi"), [num(10, "x")])
+        self.assertEqual(parse(r"up to 30$\times$ speedups", "en"), [num(30, "x")])
+        self.assertEqual(parse("up to 30× faster", "en"), [num(30, "x")])
+
     def test_detect_language(self):
         self.assertEqual(numcheck.detect_lang("Cuộc gọi tăng"), "vi")
         self.assertEqual(numcheck.detect_lang("Emergency calls rose"), "en")
@@ -75,6 +101,34 @@ class MissingTest(unittest.TestCase):
                             ("nửa triệu máy", "half a million devices"), ("mười lăm công ty", "15 companies")]:
             with self.subTest(text):
                 self.assertEqual(numcheck.missing_numbers(text, [(quote, "en")]), [])
+
+    def test_false_alarms_from_the_first_real_run(self):
+        for text, quote in [
+                ("Ngày 30/11, Anthropic công bố một tấn công", "On Nov. 30, Anthropic published a theoretical quantum attack"),
+                ("NSA ngày 2/12 và NIST ngày 3/12 đều kêu gọi", "the NSA on Dec. 2 and NIST on Dec. 3 both urged faster migration"),
+                ("Chrome đặt mốc là ngày 15/3/2027", "Chrome has already set one for March 15, 2027."),
+                ("bản 26.0.8 và 25.0.15 vào ngày 28/12, lúc 23:00 UTC", "versions 26.0.8 and 25.0.15 on December 28 at 23:00 UTC"),
+                ("mô hình Mixture-of-Experts 284B tham số", "a 284B-parameter Mixture-of-Experts model"),
+                ("hệ thống ngữ cảnh 256K", "supported by a 256K-context multimodal stack"),
+                ("hoàn tất trong quý 3 năm tài chính 2027", "expected to close in the third quarter of fiscal year 2027"),
+                ("chưng cất từ hai mô hình thầy", "followed by dual-teacher offline distillation"),
+                ("với 53/60 lần thử trên robot thật", "for agentic sim-to-real (53/60 real trials)"),
+                ("đạt 60,0% với 10 lần thử mỗi tác vụ", "(60.0% over 10 trials/task; 54.0% on five unseen tasks)"),
+                ("tăng tốc tới 30 lần so với bản gốc", r"delivers up to 30$\times$ end-to-end speedups"),
+                ("hồ sơ thành viên của W3C bị coi là đã lộ", "internal databases containing member records were exposed")]:
+            with self.subTest(text):
+                self.assertEqual(numcheck.missing_numbers(text, [(quote, "en")]), [])
+
+    def test_real_catches_from_the_first_real_run_stay_caught(self):
+        for text, quote in [
+                ("nghiên cứu dùng GPT-6.3 Astra mới dừng ở mức lý thuyết", "the research is theoretical for now"),
+                ("INTELLECT-4 đứng đầu chung cuộc", "ranks first overall among six evaluated models"),
+                ("Chip trong Atlas 950 dùng quy trình cũ", "the Ascend chips inside are made using an older process"),
+                ("hai công ty mở rộng hợp tác", "the companies agreed to expand the partnership"),
+                ("tăng 10 lần", "measured over 10 trials"),
+                ("ngày 30/11", "30 people from 11 firms")]:
+            with self.subTest(text):
+                self.assertEqual(len(numcheck.missing_numbers(text, [(quote, "en")])), 1)
 
     def test_vietnamese_quote(self):
         self.assertEqual(numcheck.missing_numbers("29,2 triệu tỷ", [("đạt 29,2 triệu tỷ đồng", "vi")]), [])

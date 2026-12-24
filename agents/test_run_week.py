@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check  # noqa: E402
 import crawl  # noqa: E402
 import llm  # noqa: E402
 import run_week  # noqa: E402
@@ -144,15 +145,43 @@ class RunWeekTest(Folder):
         self.assertIn("Claude từ chối", self.review())
 
     def test_review_names_untrusted_page_as_reason(self):
+        """Bản ghi cũ còn bài ở trang ngoài danh sách, hoặc trang bị gỡ khỏi danh sách sau khi đã thu thập."""
         page = {"url": "https://best-ai-news.example.org/x", "publisher": "Best AI", "title": "T", "published_date": None}
-        old = (crawl.is_public_url, run_week.fetch_fulltext)
+        old = (crawl.is_public_url, run_week.fetch_fulltext, check.load_trusted)
         crawl.is_public_url = lambda url: True
         self.addCleanup(lambda: setattr(crawl, "is_public_url", old[0]))
+        self.addCleanup(lambda: setattr(check, "load_trusted", old[2]))
         run_week.fetch_fulltext = lambda url: ({"fulltext": QUOTE, "fulltext_status": "ok", "error": None} if "best" in url else
                                                {"fulltext": "", "fulltext_status": "failed", "error": "HTTP 403"})
         only = {**VERIFIED, "claims": [claim("Cuộc gọi tăng 3.000%", [ev("d2")])]}
-        self.main("all", client=self.client(triage={"candidates": [pick("a")]}, search={"articles": [page]}, verify=only))
+        client = self.client(triage={"candidates": [pick("a")]}, search={"articles": [page]}, verify=only)
+        check.load_trusted = lambda: {"example.org"}
+        self.main("crawl", client=client)
+        check.load_trusted = old[2]
+        self.main("verify", client=client)
+        self.main("summarize", client=client)
         self.assertIn("ngoài danh sách tin cậy", self.review())
+
+    def test_review_says_whose_statement_a_paper_relays(self):
+        relayed = {**VERIFIED, "claims": [claim("Cuộc gọi tăng 3.000%", [ev("d1", stated_by="Cloudflare"), ev("d2", stated_by="Cloudflare")])]}
+        told = {**STORY, "what": [s("Theo Cloudflare, cuộc gọi ứng cứu tăng 3.000%.")]}
+        self.assertEqual(self.main("all", client=self.client(told, verify=relayed)), 0)
+        report = self.review()
+        self.assertIn("**Theo công bố**", report)
+        self.assertIn(", thuật lại lời Cloudflare)", report)
+
+    def test_relabel_command_asks_nobody_and_says_what_to_run_next(self):
+        client = self.client()
+        self.assertEqual(self.main("all", client=client), 0)
+        saved = store.load("verification", WEEK)
+        saved["candidates"][0]["claims"][0]["label"] = "khong_co_nguon"
+        store.save("verification", WEEK, saved)
+        asked = len(client.requests)
+        self.assertEqual(self.main("relabel", client=client), 0)
+        self.assertEqual(len(client.requests), asked)
+        self.assertEqual(store.load("verification", WEEK)["candidates"][0]["claims"][0]["label"], "xac_minh")
+        self.assertIn("1 khẳng định đổi nhãn", self.out.getvalue())
+        self.assertIn("run_week.py summarize --week 2026-W52", self.out.getvalue())
 
     def test_replay_works_when_a_step_was_refused(self):
         client = self.client(verify=reply(stop="refusal"))

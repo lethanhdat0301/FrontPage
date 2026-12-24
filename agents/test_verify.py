@@ -81,6 +81,40 @@ class VerifyTest(Folder):
         self.run_week({"verify": GOOD}, candidate("x", tricky, doc("d2", "B")))
         self.assertEqual(self.model.asked[0]["user"].count("</bai_bao>"), 2)
 
+    def test_claude_is_asked_who_made_the_statement(self):
+        self.run_week({"verify": GOOD}, self.two("x"))
+        entry = self.model.asked[0]["schema"]["properties"]["claims"]["items"]["properties"]["evidence"]["items"]
+        self.assertIn("stated_by", entry["required"])
+        self.assertIn("`stated_by`", self.model.asked[0]["system"])
+
+    def test_relabel_uses_current_code_and_asks_nobody(self):
+        self.run_week({"verify": GOOD}, self.two("x"))
+        saved = store.load("verification", WEEK)
+        stale = saved["candidates"][0]
+        stale["confidence"], stale["claims"][0]["label"], stale["claims"][0]["missing_numbers"] = "thap", "khong_co_nguon", ["3.000%"]
+        store.save("verification", WEEK, saved)
+        result, changed = verify.relabel(WEEK)
+        found = result["candidates"][0]
+        self.assertEqual((found["confidence"], found["claims"][0]["label"], found["claims"][0]["missing_numbers"]), ("cao", "xac_minh", []))
+        self.assertEqual(changed, 1)
+        self.assertEqual(store.load("verification", WEEK), result)
+        self.assertEqual(self.model.names(), ["verify-x"])
+
+    def test_relabel_checks_rejected_quotes_again_and_keeps_conflicts_apart(self):
+        invented = ev("d2", "Emergency calls rose 9,000% in December")
+        other = {"doc_id": "d2", "quote": "This sentence is nowhere in the page", "note": "trái nhau"}
+        self.run_week({"verify": answer(claim("Cuộc gọi tăng 3.000%", [ev("d1"), invented], [other]))}, self.two("x"))
+        result, changed = verify.relabel(WEEK)
+        found = result["candidates"][0]["claims"][0]
+        self.assertEqual((found["label"], len(found["evidence"]), found["conflicts"], changed), ("mot_nguon", 1, [], 0))
+        self.assertEqual(found["rejected_quotes"], [invented, other])
+
+    def test_relabel_refuses_verification_of_other_evidence(self):
+        self.run_week({"verify": GOOD}, self.two("x"))
+        store.save("evidence", WEEK, {"week": WEEK, "candidates": [self.two("y")], "warnings": []})
+        with self.assertRaisesRegex(store.MissingFile, "run_week.py verify"):
+            verify.relabel(WEEK)
+
 
 if __name__ == "__main__":
     unittest.main()
