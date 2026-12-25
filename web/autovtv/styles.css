@@ -176,8 +176,10 @@ body.B .modes .on, body.B .primary { background: #0066b3; }
 .tile-text b { font-size: 22cqw; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
 .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-/* Hàng đợi cuộn sẽ cắt viền nằm ngoài ảnh của tin đang phát, nên viền vẽ vào trong. */
-.many .clip.selected .art { outline-offset: -3px; }
+/* Hàng đợi cuộn sẽ cắt viền nằm ngoài ảnh của tin đang phát, nên viền vẽ vào trong, bằng một lớp nằm trên ảnh
+   (outline vẽ vào trong thì bị chính ảnh che mất). */
+.many .clip.selected .art { outline: 0; }
+.many .clip.selected .art::after { content: ""; position: absolute; inset: 0; z-index: 2; border: 3px solid var(--orange); border-radius: inherit; pointer-events: none; }
 
 /* Nhiều hơn bốn tin: hàng đợi cuộn. Mẫu A cuộn dọc trong chiều cao của khung phát, mẫu B vuốt ngang. */
 @media (min-width: 981px) {
