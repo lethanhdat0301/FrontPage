@@ -1,4 +1,5 @@
-/* AutoVTV: dựng trang từ data.js và điều khiển trình phát mô phỏng.
+/* AutoVTV: dựng trang từ window.AUTOVTV và điều khiển trình phát mô phỏng.
+   Dữ liệu là tin của tuần (from-issue.js đổi từ ../issue.js) hoặc kỳ mẫu CES trong data.js khi địa chỉ có ?ky=mau.
    Mẫu giao diện nằm trong địa chỉ trang: #A, #B hoặc #C.
    Mọi nút mang data-act (việc cần làm) và data-k (khóa để giữ focus sau mỗi lần dựng lại). */
 (() => {
@@ -10,12 +11,13 @@
   const root = document.documentElement;
 
   if (!D || !D.issue || !D.overview || !Array.isArray(D.stories) || !D.stories.length) {
-    app.innerHTML = '<p class="empty">Chưa có dữ liệu bản tin. Kiểm tra file data.js.</p>';
+    app.innerHTML = '<p class="empty">Chưa có số bản tin của tuần. Chạy <code>python collector/build_issue.py build</code> rồi tải lại trang, hoặc <a href="?ky=mau">xem kỳ mẫu CES</a>.</p>';
     return;
   }
 
   const MODES = ['A', 'B', 'C'];
   const stories = D.stories;
+  const many = stories.length > 4; // nhiều hơn bốn tin thì hàng đợi cuộn, không chia đều bốn ô như kỳ mẫu
   const speech = window.speechSynthesis;
   const $ = (selector) => app.querySelector(selector);
 
@@ -49,16 +51,21 @@
 
   let tracks;
   try {
-    tracks = [D.overview.script, ...stories.map((s) => [s.title + '.', s.summary, ...s.body, s.fpt])];
-    if (tracks.some((lines) => !lines.length || lines.some((line) => typeof line !== 'string'))) throw new Error('thiếu lời đọc');
+    tracks = [D.overview.script, ...stories.map((s) => s.script || [s.title + '.', s.summary, ...s.body, s.fpt])];
+    if (tracks.some((lines) => !lines.length || lines.some((line) => typeof line !== 'string' || !line))) throw new Error('thiếu lời đọc');
     [...D.overview.stageTitle, ...D.overview.wideTitle].join('');
   } catch (error) {
-    app.innerHTML = '<p class="empty">Dữ liệu bản tin thiếu trường. Kiểm tra file data.js.</p>';
+    app.innerHTML = '<p class="empty">Dữ liệu bản tin thiếu trường. Dựng lại số bản tin rồi tải lại trang.</p>';
     return;
   }
   const lengths = tracks.map((lines) => lines.map((line) => Math.ceil(line.split(' ').length / 3.7) + 1));
   const total = (i) => lengths[i].reduce((a, b) => a + b, 0);
   const lineStart = (i, line) => lengths[i].slice(0, line).reduce((a, b) => a + b, 0);
+
+  /* Mẫu C chia bản tin thành các nút. Kỳ mẫu: mỗi tin một nút. Tin của tuần: mỗi lĩnh vực một nút. */
+  const chapterList = Array.isArray(D.chapters) && D.chapters.length
+    ? D.chapters
+    : stories.map((s, i) => ({ label: s.chip, to: i + 1, stories: [i + 1] }));
 
   /* ---------- Trạng thái ---------- */
 
@@ -84,7 +91,29 @@
 
   /* ---------- Các khối giao diện ---------- */
 
-  const art = (story, length) => `<span class="art p${Number(story.image) || 1}">${length ? `<span class="len">${length}</span>` : ''}</span>`;
+  /* Ảnh tin. Kỳ mẫu dùng một trong bốn ô của news.jpg. Tin của tuần dùng ảnh của bài gốc, tải thẳng từ trang báo,
+     đặt trên một ô chữ ghi số nguồn: ảnh không có hoặc tải lỗi thì ô chữ lộ ra. */
+  const broken = new Set();
+  const photo = (story) => {
+    const url = story.image && story.image.url;
+    return typeof url === 'string' && /^https:\/\//i.test(url) && !broken.has(url) ? url : '';
+  };
+  const byline = (story) => story.byline || [story.source, story.date].filter(Boolean).join(' · ');
+  function art(story, length) {
+    const len = length ? `<span class="len">${length}</span>` : '';
+    if (Number.isInteger(story.image)) return `<span class="art p${story.image}">${len}</span>`;
+    const url = photo(story);
+    const img = url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+    const count = story.sources ? `<b>${esc(story.sources)}</b>nguồn` : esc(story.topic || '');
+    return `<span class="art tile"${url ? ` title="Ảnh: ${esc(story.image.source)}"` : ''}><span class="tile-text">${count}</span>${img}${len}</span>`;
+  }
+  /* Ảnh lỗi hoặc bị trang báo thay bằng ảnh tí hon: gỡ ảnh, nhớ lại để lần dựng sau không tải nữa. */
+  function dropImage(img) {
+    broken.add(img.getAttribute('src'));
+    (img.closest('figure') || img).remove();
+  }
+  const imageFailed = (e) => { if (e.target instanceof HTMLImageElement) dropImage(e.target); };
+  const imageLoaded = (e) => { if (e.target instanceof HTMLImageElement && e.target.naturalWidth < 200) dropImage(e.target); };
   const dateLine = () => `<p class="date">${icon('date')}${esc(D.issue.date)}</p>`;
   const listenButton = (key) => `<button class="primary" data-act="listen" data-k="${key}">${icon('audio')}<span class="listen-label"></span></button>`;
 
@@ -105,7 +134,7 @@
   function stageText() {
     if (S.index) {
       const s = stories[S.index - 1];
-      return { kicker: s.topic, lines: [s.chip] };
+      return { kicker: s.topic, lines: [s.chip], long: many };
     }
     return S.mode === 'B'
       ? { kicker: D.issue.dateStage, lines: D.overview.wideTitle }
@@ -117,7 +146,7 @@
     return `<section class="stage${S.big ? ' big' : ''}" id="stage" aria-label="Trình phát bản tin">
       <div class="picture"></div><div class="shade"></div>
       <p class="tag">Phóng viên AI</p>
-      <div class="title"><b>${esc(text.kicker)}</b>${text.lines.map(esc).join('<br> ')}</div>
+      <div class="title${text.long ? ' long' : ''}"><b>${esc(text.kicker)}</b><span>${text.lines.map(esc).join('<br> ')}</span></div>
       <button class="start" data-act="toggle" data-k="start"></button>
       <p class="subtitle" id="subtitle"></p>
       <div class="controls">
@@ -157,15 +186,16 @@
       <p class="meta">${esc(D.issue.event)}<span class="sep">/</span>${s ? 'Tin ' + two(S.index) : 'Tổng hợp'}</p>
       <h1>${esc(s ? s.title : D.overview.title)}</h1>
       ${dateLine()}
-      <p>${esc(s ? s.fpt : D.overview.summary)}</p>
+      <p>${esc(s ? s.fpt || s.summary : D.overview.summary)}</p>
       <div class="row"><button class="outline" id="pp-brief" data-act="toggle" data-k="pp-brief"></button>${listenButton('listen-brief')}</div>
     </div>`;
   }
 
   function chapters() {
-    return `<div class="chapters wrap">${stories.map((s, i) => {
-      const on = S.index === i + 1;
-      return `<button class="chapter${on ? ' selected' : ''}" data-act="pick" data-arg="${i + 1}" data-k="chapter-${i + 1}"${on ? ' aria-current="true"' : ''}><b>${two(i + 1)}</b><small>${clock(total(i + 1))}</small><strong>${esc(s.chip)}</strong></button>`;
+    return `<div class="chapters wrap" style="--cols: ${Math.min(chapterList.length, 6)}">${chapterList.map((c, i) => {
+      const on = c.stories.includes(S.index);
+      const length = clock(c.stories.reduce((sum, track) => sum + total(track), 0));
+      return `<button class="chapter${on ? ' selected' : ''}" data-act="pick" data-arg="${c.to}" data-k="chapter-${i + 1}"${on ? ' aria-current="true"' : ''}><b>${two(i + 1)}</b><small>${D.chapters ? `${c.stories.length} tin · ` : ''}${length}</small><strong>${esc(c.label)}</strong></button>`;
     }).join('')}</div>`;
   }
 
@@ -175,7 +205,7 @@
       <div class="cap"><h2>Tin nổi bật</h2><small>${note}</small></div>
       ${stories.map((s, i) => `<article class="story">
         <div class="desc">
-          <p class="meta">${esc(s.topic)}<span>${esc(s.source)} · ${esc(s.date)}</span></p>
+          <p class="meta">${esc(s.topic)}<span>${esc(byline(s))}</span></p>
           <h3><button data-act="read" data-arg="${i + 1}" data-k="story-${i + 1}">${esc(s.title)}</button></h3>
           <p>${esc(s.summary)}</p>
         </div>
@@ -187,15 +217,16 @@
   function render() {
     const key = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : '';
     const clips = $('.clips');
-    const swiped = clips ? clips.scrollLeft : 0;
-    document.body.className = S.mode;
+    const swiped = clips ? { left: clips.scrollLeft, top: clips.scrollTop } : { left: 0, top: 0 };
+    document.body.className = S.mode + (many ? ' many' : '');
     app.innerHTML = header() + '<main>'
       + (S.mode === 'A' ? `<div class="bar wrap"><h1>Bản tin công nghệ</h1>${dateLine()}${listenButton('listen-bar')}</div>` : '')
       + (S.mode === 'B' ? '<h1 class="sr">AutoVTV: bản tin công nghệ</h1>' : '')
       + `<div class="layout">${stage()}${S.mode === 'C' ? brief() : queue()}</div>`
       + (S.mode === 'C' ? chapters() : '')
       + feed()
-      + `<footer class="wrap"><b>QACI · FPT<span class="sep">/</span>AutoVTV</b>${esc(D.issue.note)}</footer></main>`;
+      + `<footer class="wrap"><b>QACI · FPT<span class="sep">/</span>AutoVTV</b>${esc(D.issue.note)}${
+        D.issue.other ? ` <a href="${esc(D.issue.other.href)}">${esc(D.issue.other.label)}</a>` : ''}</footer></main>`;
     paint();
     keepClipInView(swiped);
     if (key) {
@@ -204,15 +235,23 @@
     }
   }
 
-  /* Hàng đợi vuốt ngang trên màn hình hẹp: giữ chỗ đang vuốt, chỉ dịch khi tin đang phát nằm ngoài tầm nhìn. */
+  /* Hàng đợi cuộn được (ngang trên màn hình hẹp, dọc ở cột bên phải của mẫu A): giữ chỗ đang cuộn,
+     chỉ dịch khi tin đang phát nằm ngoài tầm nhìn. */
   function keepClipInView(swiped) {
     const clips = $('.clips'), on = $('.clip.selected');
-    if (!clips || clips.scrollWidth <= clips.clientWidth) return;
-    clips.scrollLeft = swiped;
+    if (!clips) return;
+    clips.scrollLeft = swiped.left;
+    clips.scrollTop = swiped.top;
     if (!on) return;
-    const left = on.getBoundingClientRect().left - clips.getBoundingClientRect().left + clips.scrollLeft, right = left + on.offsetWidth;
-    if (left < clips.scrollLeft) clips.scrollLeft = left;
-    else if (right > clips.scrollLeft + clips.clientWidth) clips.scrollLeft = right - clips.clientWidth;
+    const box = clips.getBoundingClientRect(), item = on.getBoundingClientRect();
+    if (clips.scrollWidth > clips.clientWidth) {
+      if (item.left < box.left) clips.scrollLeft += item.left - box.left;
+      else if (item.right > box.right) clips.scrollLeft += item.right - box.right;
+    }
+    if (clips.scrollHeight > clips.clientHeight) {
+      if (item.top < box.top) clips.scrollTop += item.top - box.top;
+      else if (item.bottom > box.bottom) clips.scrollTop += item.bottom - box.bottom;
+    }
   }
 
   /* Cập nhật những phần đổi theo trạng thái mà không dựng lại trang. */
@@ -399,18 +438,26 @@
     stop();
     reading = { y: scrollY, key: from ? from.dataset.k : '', toPlayer: false };
     const link = /^https?:\/\//i.test(s.url) ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Đọc nguồn gốc tại ${esc(s.source)} ↗</a>` : '';
+    const sample = Number.isInteger(s.image);
+    const figure = sample || photo(s)
+      ? `<figure>${art(s)}<figcaption>${sample ? 'Ảnh minh họa do AI tạo' : 'Ảnh: ' + esc(s.image.source)}</figcaption></figure>` : '';
+    const number = s.number ? `<aside class="note number"><b>${esc(s.number.value)}</b><p>${esc(s.number.meaning)}</p></aside>` : '';
+    const origin = s.links && s.links.length ? `<section class="origin"><h2>Bài gốc</h2><ul>${s.links.map((l) =>
+      `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a><span>${esc(l.source)}</span></li>`).join('')}</ul></section>` : '';
     detail.innerHTML = `<div class="cap">
         <button class="back" data-act="close">${icon('back')}Bản tin</button>
         <button class="primary" data-act="hear" data-arg="${i}">${icon('audio')}Nghe tin</button>
       </div>
       <article class="read">
-        <p class="meta">${esc(s.topic)}<span>${esc(s.source)} · ${esc(s.date)}</span></p>
+        <p class="meta">${esc(s.topic)}<span>${esc(byline(s))}</span></p>
         <h1 id="read-title">${esc(s.title)}</h1>
         <p class="lead">${esc(s.summary)}</p>
-        <figure>${art(s)}<figcaption>Ảnh minh họa do AI tạo</figcaption></figure>
+        ${figure}
         ${s.body.map((p) => `<p>${esc(p)}</p>`).join('')}
-        <aside class="note"><b>Góc nhìn cho FPT</b><p>${esc(s.fpt)}</p></aside>
+        ${number}
+        ${s.fpt ? `<aside class="note"><b>Góc nhìn cho FPT</b><p>${esc(s.fpt)}</p></aside>` : ''}
         ${link}
+        ${origin}
       </article>`;
     detail.setAttribute('aria-labelledby', 'read-title');
     paint();
@@ -474,6 +521,11 @@
     if (button && actions[button.dataset.act]) actions[button.dataset.act](button.dataset.arg, button);
   });
   app.addEventListener('input', (e) => { if (e.target.id === 'seek') seek(Number(e.target.value)); });
+  /* error và load của ảnh không nổi bọt nên phải bắt ở pha đi xuống. */
+  [app, detail].forEach((host) => {
+    host.addEventListener('error', imageFailed, true);
+    host.addEventListener('load', imageLoaded, true);
+  });
 
   /* Phím tắt khi focus nằm trong khung phát hoặc chưa ở đâu cả. */
   document.addEventListener('keydown', (e) => {

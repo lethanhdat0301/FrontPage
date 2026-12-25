@@ -1,12 +1,13 @@
-/* Nội dung một kỳ AutoVTV. Giao diện (app.js) chỉ đọc file này.
-   Đây là kỳ mẫu 19/01/2026 với bốn tin CES. Muốn chạy tin khác, thay file này và giữ nguyên dạng dữ liệu.
+/* Kỳ mẫu 19/01/2026 với bốn tin CES, mở bằng địa chỉ có ?ky=mau.
+   Tin thật của tuần lấy từ ../issue.js qua from-issue.js; file này chỉ còn để xem lại giao diện tham chiếu.
    image: số 1 đến 4 chỉ ô ảnh trong assets/news.jpg (1 chip, 2 robot, 3 xe tự lái, 4 máy chủ). */
-window.AUTOVTV = {
+window.AUTOVTV_SAMPLE = {
   issue: {
     date: 'Thứ Hai, 19/01/2026',
     dateStage: 'Thứ Hai / 19.01.2026',
     event: 'CES 2026',
-    note: 'Kỳ mẫu 19/01/2026. Hình minh họa AI, trình phát mô phỏng. Giọng đọc phụ thuộc thiết bị. Chọn một tin để xem nguồn.'
+    note: 'Kỳ mẫu 19/01/2026. Hình minh họa AI, trình phát mô phỏng. Giọng đọc phụ thuộc thiết bị. Chọn một tin để xem nguồn.',
+    other: { href: './', label: 'Xem tin tuần này' }
   },
 
   /* Phần mở đầu bản tin, phát trước bốn tin. */

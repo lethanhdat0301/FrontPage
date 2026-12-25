@@ -158,6 +158,23 @@ class BuildIssueTest(unittest.TestCase):
         self.assertNotIn("đề xuất", issue["issue"]["note"])
         self.assertNotIn("hận định", issue["issue"]["note"])
 
+    def test_image_of_a_story_comes_from_the_images_file(self):
+        images = {"2": {"url": "https://cdn.example/cybercab.jpg", "source": "Báo B", "page": "https://example.com/b2"}}
+        by_id = {s["id"]: s for s in build_issue.build_issue(RAW, EDITORIAL, images)["stories"]}
+        self.assertEqual(by_id[2]["image"], {"url": "https://cdn.example/cybercab.jpg", "source": "Báo B"})
+        self.assertNotIn("image", by_id[1])
+
+    def test_without_images_the_page_is_built_as_before(self):
+        plain = build_issue.build_issue(RAW, EDITORIAL)
+        self.assertEqual(build_issue.build_issue(RAW, EDITORIAL, {}), plain)
+        self.assertFalse(any("image" in s for s in plain["stories"]))
+
+    def test_image_that_is_not_an_https_link_with_a_source_is_left_out(self):
+        for bad in ({"url": "http://cdn.example/a.jpg", "source": "Báo B"}, {"url": "javascript:alert(1)", "source": "Báo B"},
+                    {"url": "https://cdn.example/a.jpg"}, "https://cdn.example/a.jpg", None):
+            issue = build_issue.build_issue(RAW, EDITORIAL, {"2": bad})
+            self.assertFalse(any("image" in s for s in issue["stories"]), bad)
+
     def test_duplicate_id_is_rejected(self):
         self.assert_rejected(lambda e: e["stories"][1].update(id=1), "id phải là số nguyên và không trùng")
 

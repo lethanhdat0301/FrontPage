@@ -1,6 +1,6 @@
 # FPT Tech Pulse
 
-Front Page công nghệ cho giao ban tập đoàn sáng thứ 2. Gồm phần thu thập tin từ 25 nguồn ưu tiên, ba agent làm bản nháp có kiểm chứng, và trang web.
+Front Page công nghệ cho giao ban tập đoàn sáng thứ 2. Gồm phần thu thập tin từ 30 nguồn ưu tiên, ba agent làm bản nháp có kiểm chứng, và trang web.
 
 ## Trang bản tin
 
@@ -13,6 +13,15 @@ python -m http.server 5173 --directory web
 Rồi mở `http://localhost:5173`. Trang có ba tab (Bản tin, Tín hiệu, Con số) và tự co giãn từ laptop xuống điện thoại.
 
 Nội dung trang nằm trong `web/issue.js`. File này được dựng từ tin đã thu thập, đừng sửa tay.
+
+### AutoVTV: bản tin có người dẫn
+
+`http://localhost:5173/autovtv/` là bản tin phát thanh của cùng số bản tin đó: trình phát có phóng viên ảo đọc từng tin, ba mẫu giao diện (thêm `#A`, `#B` hoặc `#C` vào địa chỉ) và màn hình đọc chi tiết. Trang đọc thẳng `web/issue.js` qua `web/autovtv/from-issue.js`, nên dựng số mới là AutoVTV có tin mới.
+
+- Tin phát theo thứ tự số nguồn. Lời đọc ghép từ tiêu đề và phần "chuyện gì", thêm câu "Tin do N nguồn đưa"; không có nhận định hay đề xuất.
+- Mẫu C chia theo lĩnh vực: bấm một lĩnh vực thì phát tin nhiều nguồn nhất của lĩnh vực đó.
+- Mỗi tin dùng ảnh của bài gốc, kèm dòng "Ảnh: <nguồn>" (xem bước lấy ảnh bên dưới). Tin không có ảnh, hoặc ảnh không tải được, hiện ô chữ ghi số nguồn.
+- Kỳ mẫu CES của bản thiết kế vẫn xem được ở `/autovtv/?ky=mau`.
 
 ### Tin nóng xếp theo số nguồn
 
@@ -31,9 +40,10 @@ Trang chỉ đưa tin: không có mức ưu tiên ("Hành động ngay", "Theo d
 1. Thu thập tin: `python collector/collect.py` (xem mục dưới).
 2. Xem gợi ý: `python collector/build_issue.py shortlist` ghi ra `data/shortlist/week-<tuần>.json` các cụm tin xếp theo số nguồn cùng đưa, paper được bình chọn nhiều và lỗ hổng đang bị khai thác.
 3. Viết bản biên tập `data/editorial/week-<tuần>.json`: chọn tin, xếp lĩnh vực, viết "chuyện gì". Mỗi tin ghi mã mọi bài gốc về sự kiện đó trong `items`, vì số nguồn được đếm từ danh sách này. Lấy file của tuần trước làm mẫu.
-4. Dựng trang: `python collector/build_issue.py build`. Bước này lấy số nguồn, tên nguồn và link bài từ tin gốc, xếp tin theo số nguồn rồi ghi ra `web/issue.js`. Nếu bản biên tập sai (mã bài không có, thiếu chữ, con số quá dài), lệnh báo hết các lỗi và không ghi file.
+4. Lấy ảnh (không bắt buộc, cần mạng): `python collector/images.py`. Với mỗi tin trong bản biên tập, script mở lần lượt tối đa bốn bài gốc và lấy ảnh đại diện mà trang báo khai trong thẻ `og:image`, rồi ghi `data/images/week-<tuần>.json`. File chỉ chứa đường dẫn ảnh và tên nguồn: ảnh thuộc về tòa soạn nên không tải về và không đưa vào repo, trang web tải ảnh thẳng từ báo. Sửa `items` của bản biên tập thì chạy lại bước này.
+5. Dựng trang: `python collector/build_issue.py build`. Bước này lấy số nguồn, tên nguồn và link bài từ tin gốc, gắn ảnh nếu đã có file ảnh, xếp tin theo số nguồn rồi ghi ra `web/issue.js`. Nếu bản biên tập sai (mã bài không có, thiếu chữ, con số quá dài), lệnh báo hết các lỗi và không ghi file.
 
-Thêm `--week 2026-W52` vào bước 2 và 4 để làm cho tuần khác tuần hiện tại.
+Thêm `--week 2026-W52` vào bước 2, 4 và 5 để làm cho tuần khác tuần hiện tại.
 
 Hai script trong `collector/` chỉ gợi ý và kiểm tra, không tự viết. Muốn có bản nháp viết sẵn cho bước 3 thì dùng ba agent ở mục dưới. Dù cách nào, người biên tập vẫn là người quyết định bản cuối.
 
@@ -175,4 +185,5 @@ Sửa `collector/sources.json`. Mỗi nguồn cần `name`, `group`, `org`, `ran
 ## Hạn chế đã biết
 
 - **Các feed của nature.com không dùng được:** trang chặn truy cập tự động (lần tải đầu được, các lần sau trả về trang kiểm tra trình duyệt). Vì vậy Nature – Quantum information đã được thay bằng PRX Quantum và Quantum Journal, hai tạp chí quantum có bình duyệt.
+- **Ảnh tin cần mạng lúc trình chiếu:** AutoVTV tải ảnh thẳng từ trang báo. Mất mạng, hoặc báo chặn (CNBC từ chối một số trình duyệt nhúng, Chrome thường thì tải được), thì tin đó hiện ô chữ ghi số nguồn. Các trang trong `agents/unreadable_sites.json` không lấy được ảnh.
 - `collect.py` chỉ thu thập. Gộp tin trùng giữa các báo và chấm điểm chỉ có ở mức gợi ý (`build_issue.py shortlist`, so tiêu đề nên còn sót); phần "So what" do người biên tập viết, hoặc sửa từ bản nháp của agent.

@@ -1,0 +1,72 @@
+{
+ "week": "2026-W52",
+ "updated_at": "2026-12-26T00:47:54+07:00",
+ "note": "Chỉ là đường dẫn tới ảnh trên trang báo. Ảnh thuộc về nguồn ghi trong source.",
+ "images": {
+  "4": {
+   "url": "https://i2-vnexpress.vnecdn.net/2026/12/22/dsc03635jpg-1797932208-5584-1797932742.jpg?w=1200&h=675&q=100&dpr=1&fit=crop&s=jp2XIxG5EN0LmLgHRQwPaQ",
+   "source": "VnExpress",
+   "page": "https://vnexpress.net/tac-nhan-anthropic-pha-quy-tac-che-dau-vet-trong-thu-nghiem-5159003.html"
+  },
+  "7": {
+   "url": "https://image.cnbcfm.com/api/v1/image/108550584-1794519112118-gettyimages-2297269641-TRUMP_TECH_AI.jpeg?v=1797963270&w=1920&h=1080",
+   "source": "CNBC Technology",
+   "page": "https://www.cnbc.com/2026/12/21/house-ai-chip-export-control-nvidia.html"
+  },
+  "9": {
+   "url": "https://image.cnbcfm.com/api/v1/image/108575751-1797886253790-Altman_Amodei.jpg?v=1797890308&w=1920&h=1080",
+   "source": "CNBC Technology",
+   "page": "https://www.cnbc.com/2026/12/21/anthropic-claude-opus-sonnet-5-6-models.html"
+  },
+  "1": {
+   "url": "https://image.cnbcfm.com/api/v1/image/108572832-1797497898888-gettyimages-2303578991-dsc_3938.jpeg?v=1797497941&w=1920&h=1080",
+   "source": "CNBC Technology",
+   "page": "https://www.cnbc.com/2026/12/24/ai-cyberattacks-hackers-defense-2027-outlook.html"
+  },
+  "11": {
+   "url": "https://i2-vnexpress.vnecdn.net/2026/12/22/huy-copy-1797922798-5375-1797922889.jpg?w=1200&h=675&q=100&dpr=1&fit=crop&s=pPuOXjsscA1ZxpQIgmOs6Q",
+   "source": "VnExpress",
+   "page": "https://vnexpress.net/thu-tuong-neu-6-nhiem-vu-khoa-hoc-cong-nghe-trong-tam-nam-2027-5158891.html"
+  },
+  "12": {
+   "url": "https://i2-vnexpress.vnecdn.net/2026/12/21/robotdondep1178142007245311781-5996-6638-1797855263.jpg?w=1200&h=675&q=100&dpr=1&fit=crop&s=UKutU9_f0-RydxwQhNLM5Q",
+   "source": "VnExpress",
+   "page": "https://vnexpress.net/loat-nuoc-chau-a-chay-dua-dua-robot-vao-doi-song-5158620.html"
+  },
+  "6": {
+   "url": "https://image.cnbcfm.com/api/v1/image/108358532-1788457222211-gettyimages-2291772878-Bitcoin.jpeg?v=1788457238&w=1920&h=1080",
+   "source": "CNBC Technology",
+   "page": "https://www.cnbc.com/2026/12/22/bitcoin-rallies-after-as-anthropic-research-tempers-quantum-jitters.html"
+  },
+  "8": {
+   "url": "https://image.cnbcfm.com/api/v1/image/108550290-1794503934728-gettyimages-2304264858-media-notitle261112_nppF3.jpeg?v=1794504001&w=1920&h=1080",
+   "source": "CNBC Technology",
+   "page": "https://www.cnbc.com/2026/12/23/nvidia-investment-spree-2026.html"
+  },
+  "2": {
+   "url": "https://www.bleepstatic.com/content/hl-images/2026/12/09/Windows.jpg",
+   "source": "BleepingComputer",
+   "page": "https://www.bleepingcomputer.com/news/security/microsoft-shares-mitigations-for-unpatched-windows-smb-flaw/"
+  },
+  "3": {
+   "url": "https://images2.thanhnien.vn/zoom/1200_630/528068263637045248/2026/12/24/hacked-1798095852781460485648-30-0-905-1672-crop-17980960479851015835160.jpg",
+   "source": "Thanh Niên",
+   "page": "https://thanhnien.vn/ban-va-loi-gia-tren-github-danh-lua-ai-de-phat-tan-ma-doc-18526122413384875.htm"
+  },
+  "13": {
+   "url": "https://image.cnbcfm.com/api/v1/image/108576780-1798032383102-gettyimages-2311280008-7k1a5904_s6kfhfcs.jpeg?v=1798067491&w=1920&h=1080",
+   "source": "CNBC Technology",
+   "page": "https://www.cnbc.com/2026/12/22/spacex-wraps-starship-test-flight-with-recovery-of-booster-and-rocket.html"
+  },
+  "5": {
+   "url": "https://i2-vnexpress.vnecdn.net/2026/12/21/fpt-va-pasqal-ky-ke-t-bie-n-ba-6682-3621-1797857409.png?w=1200&h=675&q=100&dpr=1&fit=crop&s=kw3HkVEHWyKUu9PoJJl-Og",
+   "source": "VnExpress",
+   "page": "https://vnexpress.net/fpt-bat-tay-hang-phap-trien-khai-may-tinh-luong-tu-hon-100-qubit-5158626.html"
+  },
+  "10": {
+   "url": "https://i2-vnexpress.vnecdn.net/2026/12/22/wm1-wm1-dsc00645-jpg-1797935443-8749-1797936047.jpg?w=1200&h=675&q=100&dpr=1&fit=crop&s=tk_nj2kuMnIuEyGyTq-HVg",
+   "source": "VnExpress",
+   "page": "https://vnexpress.net/luong-it-viet-giam-o-cap-quan-ly-tang-voi-nguoi-nhieu-kinh-nghiem-5159014.html"
+  }
+ }
+}

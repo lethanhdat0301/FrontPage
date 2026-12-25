@@ -6,8 +6,8 @@ window.FRONT_PAGE = {
     "week": "2026-W52",
     "meeting": "Giao ban thứ hai, 28/12/2026",
     "meetingShort": "Thứ hai 28/12",
-    "updated": "21:49 ngày 24/12/2026",
-    "sources": "1.010 tin của 26 nguồn",
+    "updated": "00:47 ngày 26/12/2026",
+    "sources": "1.637 tin của 29 nguồn",
     "note": "Xếp theo số nguồn cùng đưa tin."
   },
   "fields": [
@@ -90,6 +90,10 @@ window.FRONT_PAGE = {
           "url": "https://www.theverge.com/ai-artificial-intelligence/1062640/openai-eim-1-model-testing-security-incident"
         }
       ],
+      "image": {
+        "url": "https://i2-vnexpress.vnecdn.net/2026/12/22/dsc03635jpg-1797932208-5584-1797932742.jpg?w=1200&h=675&q=100&dpr=1&fit=crop&s=jp2XIxG5EN0LmLgHRQwPaQ",
+        "source": "VnExpress"
+      },
       "lead": true
     },
     {
@@ -165,7 +169,11 @@ window.FRONT_PAGE = {
           "title": "Why new US chip controls will be all but impossible to enforce",
           "url": "https://www.bbc.co.uk/news/articles/cm200p74pq3eo"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://image.cnbcfm.com/api/v1/image/108550584-1794519112118-gettyimages-2297269641-TRUMP_TECH_AI.jpeg?v=1797963270&w=1920&h=1080",
+        "source": "CNBC Technology"
+      }
     },
     {
       "id": 9,
@@ -236,7 +244,11 @@ window.FRONT_PAGE = {
           "title": "Anthropic Says Open-Source Maintainers Patched 21,337 Flaws Found by Its AI Scanner",
           "url": "https://thehackernews.com/2026/12/anthropic-says-open-source-maintainers.html"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://image.cnbcfm.com/api/v1/image/108575751-1797886253790-Altman_Amodei.jpg?v=1797890308&w=1920&h=1080",
+        "source": "CNBC Technology"
+      }
     },
     {
       "id": 1,
@@ -297,7 +309,11 @@ window.FRONT_PAGE = {
           "title": "InfraTrust warns of exploited network device flaws, AI-powered attacks",
           "url": "https://www.bleepingcomputer.com/news/security/infratrust-warns-of-exploited-network-device-flaws-ai-powered-attacks/"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://image.cnbcfm.com/api/v1/image/108572832-1797497898888-gettyimages-2303578991-dsc_3938.jpeg?v=1797497941&w=1920&h=1080",
+        "source": "CNBC Technology"
+      }
     },
     {
       "id": 11,
@@ -363,7 +379,11 @@ window.FRONT_PAGE = {
           "title": "Việt Nam có gần 30 triệu thuê bao 5G",
           "url": "https://vnexpress.net/viet-nam-co-gan-30-trieu-thue-bao-5g-5158692.html"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://i2-vnexpress.vnecdn.net/2026/12/22/huy-copy-1797922798-5375-1797922889.jpg?w=1200&h=675&q=100&dpr=1&fit=crop&s=pPuOXjsscA1ZxpQIgmOs6Q",
+        "source": "VnExpress"
+      }
     },
     {
       "id": 12,
@@ -404,7 +424,11 @@ window.FRONT_PAGE = {
           "title": "The Top 5 Robotics Stories of 2026",
           "url": "https://spectrum.ieee.org/top-robots-stories-2026"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://i2-vnexpress.vnecdn.net/2026/12/21/robotdondep1178142007245311781-5996-6638-1797855263.jpg?w=1200&h=675&q=100&dpr=1&fit=crop&s=UKutU9_f0-RydxwQhNLM5Q",
+        "source": "VnExpress"
+      }
     },
     {
       "id": 6,
@@ -444,7 +468,11 @@ window.FRONT_PAGE = {
           "title": "WhatsApp Begins Rolling Out Hybrid Post-Quantum Encryption for One-on-One Chats",
           "url": "https://thehackernews.com/2026/12/whatsapp-begins-rolling-out-hybrid-post.html"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://image.cnbcfm.com/api/v1/image/108358532-1788457222211-gettyimages-2291772878-Bitcoin.jpeg?v=1788457238&w=1920&h=1080",
+        "source": "CNBC Technology"
+      }
     },
     {
       "id": 8,
@@ -499,7 +527,11 @@ window.FRONT_PAGE = {
           "title": "Nvidia CEO Jensen Huang vows to work ‘tirelessly’ to regain trust. Here's his holiday letter to employees",
           "url": "https://www.cnbc.com/2026/12/21/nvidia-jensen-huang-holiday-letter-employees-trust.html"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://image.cnbcfm.com/api/v1/image/108550290-1794503934728-gettyimages-2304264858-media-notitle261112_nppF3.jpeg?v=1794504001&w=1920&h=1080",
+        "source": "CNBC Technology"
+      }
     },
     {
       "id": 2,
@@ -590,7 +622,11 @@ window.FRONT_PAGE = {
           "title": "Apple Patches iPhone Zero-Day Vulnerability Suspected of Exploitation in Targeted Attacks",
           "url": "https://thehackernews.com/2026/12/apple-patches-iphone-zero-day.html"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://www.bleepstatic.com/content/hl-images/2026/12/09/Windows.jpg",
+        "source": "BleepingComputer"
+      }
     },
     {
       "id": 3,
@@ -635,7 +671,11 @@ window.FRONT_PAGE = {
           "title": "Researchers Uncover 40+ Hugging Face Repositories Used to Test Attacks on AI Infrastructure",
           "url": "https://thehackernews.com/2026/12/researchers-uncover-40-hugging-face.html"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://images2.thanhnien.vn/zoom/1200_630/528068263637045248/2026/12/24/hacked-1798095852781460485648-30-0-905-1672-crop-17980960479851015835160.jpg",
+        "source": "Thanh Niên"
+      }
     },
     {
       "id": 13,
@@ -670,7 +710,11 @@ window.FRONT_PAGE = {
           "title": "Vì sao cú bắt kép Starship được ví như 'Chén Thánh' ngành tên lửa?",
           "url": "https://vnexpress.net/vi-sao-cu-bat-kep-starship-duoc-vi-nhu-chen-thanh-nganh-ten-lua-5159230.html"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://image.cnbcfm.com/api/v1/image/108576780-1798032383102-gettyimages-2311280008-7k1a5904_s6kfhfcs.jpeg?v=1798067491&w=1920&h=1080",
+        "source": "CNBC Technology"
+      }
     },
     {
       "id": 5,
@@ -696,7 +740,11 @@ window.FRONT_PAGE = {
           "title": "Triển khai máy tính lượng tử hơn 100 qubit đầu tiên tại Việt Nam",
           "url": "https://vtv.vn/trien-khai-may-tinh-luong-tu-hon-100-qubit-dau-tien-tai-viet-nam-10026122222403308.htm"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://i2-vnexpress.vnecdn.net/2026/12/21/fpt-va-pasqal-ky-ke-t-bie-n-ba-6682-3621-1797857409.png?w=1200&h=675&q=100&dpr=1&fit=crop&s=kw3HkVEHWyKUu9PoJJl-Og",
+        "source": "VnExpress"
+      }
     },
     {
       "id": 10,
@@ -736,7 +784,11 @@ window.FRONT_PAGE = {
           "title": "Người Việt chi tiền gấp đôi cho ứng dụng AI năm 2026",
           "url": "https://vnexpress.net/nguoi-viet-chi-tien-gap-doi-cho-ung-dung-ai-nam-2026-5159492.html"
         }
-      ]
+      ],
+      "image": {
+        "url": "https://i2-vnexpress.vnecdn.net/2026/12/22/wm1-wm1-dsc00645-jpg-1797935443-8749-1797936047.jpg?w=1200&h=675&q=100&dpr=1&fit=crop&s=tk_nj2kuMnIuEyGyTq-HVg",
+        "source": "VnExpress"
+      }
     }
   ]
 };

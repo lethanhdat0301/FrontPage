@@ -8,6 +8,7 @@ Hai bước, chạy theo thứ tự:
 Bản biên tập (data/editorial/week-<tuần>.json) do người viết: chọn tin, xếp lĩnh vực,
 viết "chuyện gì". Mỗi tin trong đó trỏ tới mã các tin gốc.
 Bước build lấy số nguồn, tên nguồn và link bài từ tin gốc, nên trang luôn khớp với dữ liệu thu thập.
+Nếu đã chạy `python collector/images.py` thì build gắn thêm ảnh của bài gốc vào từng tin (data/images/).
 
 Tin nóng là tin được nhiều nguồn cùng đưa. Cả danh sách gợi ý lẫn trang web đều xếp theo số nguồn,
 tin nhiều nguồn nhất là tin chính. Trang chỉ đưa tin: không có phần nhận định "vì sao quan trọng",
@@ -51,6 +52,10 @@ def raw_path(week_id: str) -> Path:
 
 def editorial_path(week_id: str) -> Path:
     return ROOT / "data" / "editorial" / f"week-{week_id}.json"
+
+
+def images_path(week_id: str) -> Path:
+    return ROOT / "data" / "images" / f"week-{week_id}.json"
 
 
 def load_json(path: Path, what: str) -> dict:
@@ -132,8 +137,11 @@ NOT_ON_PAGE = ("items", "lead", "priority", "why", "todo")
 NUMBER_MAX = 10  # con số dài hơn sẽ tràn ô ở tab Con số
 
 
-def build_issue(raw: dict, editorial: dict) -> dict:
-    """Ghép bản biên tập với tin gốc. Báo lỗi rõ ràng nếu bản biên tập sai."""
+def build_issue(raw: dict, editorial: dict, images: dict | None = None) -> dict:
+    """Ghép bản biên tập với tin gốc. Báo lỗi rõ ràng nếu bản biên tập sai.
+
+    images là {mã tin: {url, source}} do collector/images.py ghi ra; tin nào không có thì trang tự hiện ô chữ.
+    """
     errors: list[str] = []
     by_id = {it["id"]: it for it in raw["items"]}
     fields = editorial.get("fields") or []
@@ -172,6 +180,9 @@ def build_issue(raw: dict, editorial: dict) -> dict:
         story["sources"] = source_count(sources)
         story["from"] = ", ".join(names)
         story["links"] = [{"source": it["source"], "title": it["title"], "url": it["source_url"]} for it in sources]
+        image = (images or {}).get(str(entry.get("id")))
+        if isinstance(image, dict) and str(image.get("url") or "").startswith("https://") and image.get("source"):
+            story["image"] = {"url": image["url"], "source": image["source"]}  # chỉ là đường dẫn, ảnh vẫn nằm ở trang báo
         stories.append(story)
     if not stories:
         errors.append("Bản biên tập chưa có tin nào.")
@@ -228,10 +239,12 @@ def main(argv: list[str] | None = None) -> int:
             out.write_text(json.dumps(shortlist, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
             print(f"Đã gợi ý {len(shortlist['news'])} cụm tin, {len(shortlist['papers'])} paper. File: {out}")
         else:
-            issue = build_issue(raw, load_json(editorial_path(week_id), "bản biên tập"))
+            images = load_json(images_path(week_id), "file ảnh").get("images") if images_path(week_id).exists() else None
+            issue = build_issue(raw, load_json(editorial_path(week_id), "bản biên tập"), images)
             out = ROOT / "web" / "issue.js"
             write_issue_js(issue, out)
-            print(f"Đã dựng {len(issue['stories'])} tin cho tuần {week_id}. File: {out}")
+            with_image = sum("image" in s for s in issue["stories"])
+            print(f"Đã dựng {len(issue['stories'])} tin cho tuần {week_id}, {with_image} tin có ảnh. File: {out}")
     except (IssueError, ValueError) as err:
         print(err, file=sys.stderr)
         return 1

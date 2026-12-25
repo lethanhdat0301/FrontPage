@@ -107,6 +107,10 @@ body.B .modes .on, body.B .primary { background: #0066b3; }
 .title { position: absolute; left: 5%; top: 34%; font-size: 5.7cqw; font-weight: 900; letter-spacing: -.045em; line-height: 1.05; text-shadow: 0 2px 14px #00122b; }
 .title b { display: block; margin-bottom: 1.6cqw; color: #ff8a40; font-size: 1.95cqw; letter-spacing: .14em; text-transform: uppercase; }
 
+/* Tên tin của tuần dài hơn tên bản tin: chữ nhỏ hơn một bậc, tối đa hai dòng, không lấn sang người dẫn. */
+.title.long { max-width: 42%; font-size: 4.6cqw; text-wrap: balance; }
+.title.long span { display: -webkit-box; overflow: hidden; padding-bottom: .12em; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
 .start { position: absolute; top: 64%; left: 5%; padding: 1.25cqw 2.5cqw; border-radius: 8cqw; background: var(--orange); color: #fff !important; font-size: max(12px, 1.9cqw); font-weight: 700; }
 .start svg { width: 2.4cqw; height: 2.4cqw; }
 .start:hover { filter: brightness(1.08); }
@@ -134,6 +138,7 @@ body.B .modes .on, body.B .primary { background: #0066b3; }
 #stage.big { position: fixed; inset: 0; z-index: 9; width: auto; height: auto; margin: 0; aspect-ratio: auto; border-radius: 0; }
 .stage.big .picture { background-position: 65% center; }
 .stage.big .title { display: block; font-size: min(6cqw, 9vh); }
+.stage.big .title.long { font-size: min(4.6cqw, 7vh); }
 .stage.big .start { top: 70%; }
 
 /* ---------- Hàng đợi ---------- */
@@ -163,7 +168,21 @@ body.B .modes .on, body.B .primary { background: #0066b3; }
 .p2 { background-position: 100% 0; }
 .p3 { background-position: 0 100%; }
 .p4 { background-position: 100% 100%; }
-.len { position: absolute; right: 5px; bottom: 5px; padding: 2px 5px; border-radius: 4px; background: #000c; color: #fff; font: 700 11px Inter, Arial, sans-serif; }
+.len { position: absolute; z-index: 1; right: 5px; bottom: 5px; padding: 2px 5px; border-radius: 4px; background: #000c; color: #fff; font: 700 11px Inter, Arial, sans-serif; }
+
+/* Tin của tuần: ảnh của bài gốc nằm trên ô chữ ghi số nguồn. Ảnh không có hoặc lỗi thì còn ô chữ. */
+.tile { overflow: hidden; background: linear-gradient(135deg, #061226, #0066b3); color: #fff; container-type: inline-size; }
+.tile-text { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; font-size: max(10px, 7cqw); font-weight: 700; letter-spacing: .04em; line-height: 1.1; text-transform: uppercase; }
+.tile-text b { font-size: 22cqw; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Nhiều hơn bốn tin: hàng đợi cuộn. Mẫu A cuộn dọc trong chiều cao của khung phát, mẫu B vuốt ngang. */
+@media (min-width: 981px) {
+  body.A.many .queue { contain: size; }
+  body.A.many .clips { grid-template-rows: none; grid-auto-rows: 25%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 6px; }
+  body.B.many .clips { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 60px) / 4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-bottom: 10px; }
+  body.B.many .clip { scroll-snap-align: start; }
+}
 
 /* ---------- Danh sách tin ---------- */
 
@@ -197,6 +216,7 @@ body.B .shade { background: linear-gradient(90deg, #031127 3%, #031127bd 29%, tr
 body.B .tag { left: auto; right: 5%; }
 body.B .title { top: 24%; font-size: 4.15cqw; }
 body.B .title b { font-size: 1.1cqw; }
+body.B .title.long { max-width: 40%; font-size: 3.5cqw; }
 body.B .start { top: 60%; padding: .95cqw 1.65cqw; font-size: 1.22cqw; }
 body.B .start svg { width: 1.5cqw; height: 1.5cqw; }
 body.B .controls { left: 5%; width: 90%; }
@@ -219,6 +239,10 @@ body.C .title, body.C .start { display: none; }
 .brief .row { display: flex; align-items: center; gap: 10px; }
 
 .chapters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 20px; }
+.many .chapters { grid-template-columns: repeat(var(--cols, 4), 1fr); }
+/* Tên lĩnh vực có khi dài hai dòng: nội dung bám mép trên để số thứ tự của các nút thẳng hàng. */
+.many .chapter { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; text-align: left; }
+.many .chapter strong { flex-basis: 100%; }
 .chapter { display: block; padding: 18px; border-bottom: 3px solid #cee1f3; border-radius: 12px; background: #fff; }
 .chapter.selected { border-color: var(--orange); }
 .chapter b { margin-right: 14px; color: var(--blue); font-size: 20px; }
@@ -242,11 +266,21 @@ dialog .cap { position: sticky; top: 0; z-index: 2; padding: 15px 5%; border-bot
 .read a { color: var(--blue); font-weight: 700; }
 .note { margin: 20px 0; padding: 18px; border-left: 4px solid var(--orange); background: var(--wash); }
 .note p { margin: 0; }
+.note.number b { display: block; margin-bottom: 4px; color: var(--blue); font-size: 28px; line-height: 1.15; }
+.origin { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+.origin h2 { font-size: 18px; }
+.origin ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.origin li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.4; }
+.origin li:first-child { border-top: 0; }
+.origin a { display: block; overflow-wrap: anywhere; }
+.origin span { color: var(--dim); font-size: 13px; }
+.empty a, footer a { color: var(--blue); font-weight: 700; }
 
 /* Laptop hẹp: khung phát thấp nên ảnh trong hàng đợi nhỏ lại để bốn hàng không dính nhau. */
 @media (min-width: 981px) and (max-width: 1100px) {
   .queue .clip .art { width: 28%; }
   body.B .queue .clip .art { width: 100%; }
+  .many .chapters { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* ---------- Từ 980px trở xuống: một cột, ẩn nav ---------- */
@@ -264,6 +298,7 @@ dialog .cap { position: sticky; top: 0; z-index: 2; padding: 15px 5%; border-bot
   body.C .stage { width: 100%; aspect-ratio: 16 / 9; }
   .brief { padding: 24px; }
   .chapters { grid-template-columns: 1fr 1fr; }
+  .many .chapters { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* ---------- Từ 650px trở xuống: điện thoại ---------- */
@@ -291,6 +326,7 @@ dialog .cap { position: sticky; top: 0; z-index: 2; padding: 15px 5%; border-bot
   .picture, body.C .picture { background-position: 64% center; }
   .title { top: 26%; font-size: 6cqw; }
   .title b { font-size: 2.7cqw; }
+  .title.long { font-size: 5cqw; }
   .start { top: 59%; padding: 7px 13px; }
   .start svg, body.B .start svg { width: 14px; height: 14px; }
   .subtitle { bottom: 25%; }
@@ -318,11 +354,16 @@ dialog .cap { position: sticky; top: 0; z-index: 2; padding: 15px 5%; border-bot
   body.B .tag { left: 5%; right: auto; }
   body.B .title { top: 49%; font-size: 8.5cqw; }
   body.B .title b { font-size: 3cqw; }
+  body.B .title.long { max-width: 90%; font-size: 7cqw; }
   body.B .start { top: 74%; padding: 8px 15px; font-size: 13px; }
   body.B .queue { margin-top: 14px; }
   body.B .clips { display: grid; grid-template-columns: 1fr; gap: 14px; }
   body.B .clip { display: flex; width: 100%; }
   body.B .clip .art { width: 35%; margin: 0; }
+  /* Mười mấy tin xếp dọc thì quá dài trên điện thoại: mẫu B cũng vuốt ngang như mẫu A. */
+  body.B.many .clips { display: flex; }
+  body.B.many .clip { display: block; width: 45%; }
+  body.B.many .clip .art { width: 100%; margin-bottom: 10px; }
 
   body.C .layout { margin-top: 0; border-radius: 0; }
   body.C .stage { aspect-ratio: 1.28; }
@@ -335,6 +376,7 @@ dialog .cap { position: sticky; top: 0; z-index: 2; padding: 15px 5%; border-bot
   .chapter { padding: 12px; }
   .chapter b { font-size: 16px; }
   .chapter strong { font-size: 14px; }
+  .many .chapters { grid-template-columns: 1fr 1fr; }
   body.C .feed { width: 100%; margin-block: 18px; padding: 18px; border-radius: 0; }
 
   dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
