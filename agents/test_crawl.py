@@ -65,6 +65,13 @@ class TriageTest(unittest.TestCase):
         self.assertEqual([(c["id"], sorted(c["item_ids"]), c["field"]) for c in found],
                          [("b", ["b", "c"], 0), ("a", ["a", "d"], 1)])
 
+    def test_event_reported_by_more_sources_goes_first(self):
+        items = [item("a"), item("b"), item("b2", source="Báo B"), item("c"), item("c2", source="Báo B"), item("c3", source="Báo C"),
+                 item("d"), item("d2")]
+        picks = [pick("a"), pick("b", "b2"), pick("c", "c2", "c3"), pick("d", "d2")]  # d có hai bài của cùng một báo
+        self.assertEqual([c["id"] for c in self.triage(items, picks)[0]], ["c", "b", "a", "d"])
+        self.assertEqual([c["id"] for c in self.triage(items, picks, limit=1)[0]], ["c"])
+
     def test_limit_counts_only_triaged_news(self):
         found, _ = self.triage([item("a"), item("b"), item("k", source="CISA KEV", rank="A")], [pick("a"), pick("b")], limit=1)
         self.assertEqual([(c["id"], c["kind"]) for c in found], [("a", "news"), ("k", "kev")])

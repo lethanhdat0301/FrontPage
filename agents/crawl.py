@@ -83,7 +83,7 @@ def _merge(picks: list[dict], by_id: dict[str, dict]) -> list[dict]:
 
 
 def _take(chosen: list[dict], limit: int) -> list[dict]:
-    """Giữ `limit` sự kiện, chia đều cho các lĩnh vực. Claude xếp sự kiện quan trọng nhất lên đầu.
+    """Giữ `limit` sự kiện, chia đều cho các lĩnh vực. Danh sách vào đây đã xếp sự kiện nhiều nguồn đưa nhất lên đầu.
 
     Lượt một lấy sự kiện đứng đầu của mỗi lĩnh vực, lượt hai lấy sự kiện thứ nhì, cho tới khi đủ số.
     Nhờ vậy một lần chạy thử với --limit nhỏ vẫn có tin của cả tuần, không chỉ của lĩnh vực đứng đầu danh sách.
@@ -121,6 +121,8 @@ def triage(raw: dict, llm, fields: list[str], limit: int, add: list[str]) -> tup
         candidate["kind"] = "paper" if all(build_issue.is_paper(by_id[i]) for i in candidate["ids"]) else "news"
         if not 0 <= candidate["field"] < len(fields):
             candidate["field"] = 0
+    # Tin nóng là tin nhiều nguồn cùng đưa. Bằng số nguồn thì giữ thứ tự Claude xếp.
+    merged.sort(key=lambda c: -build_issue.source_count([by_id[i] for i in c["ids"]]))
     chosen = _take(merged, limit)
     warnings += [f"Lĩnh vực \"{name}\" chỉ có {count} ứng viên."
                  for i, name in enumerate(fields)
@@ -219,7 +221,7 @@ def run(week: str, llm, *, limit: int = 50, add=(), replay: bool = False, force:
         LOG.info(f"Phát lại {len(evidence['candidates'])} ứng viên đã ghi, bỏ qua --limit và --add.")
         return evidence
     raw = store.load("raw", week)
-    fields, _ = store.fields_and_priorities(week)
+    fields = store.fields(week)
     old: dict[str, dict] = {}
     for kind in ("recording", "evidence"):
         if store.path(kind, week).exists() and not force:

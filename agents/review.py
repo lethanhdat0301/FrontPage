@@ -43,8 +43,7 @@ def _story(story: dict, claims: dict[str, dict], docs: dict[str, dict]) -> list[
     number = story["number"]
     if number:
         lines += [f"- Con số: {_plain(number['value'])}, {_plain(number['meaning'])}", *_evidence(number["claims"], claims, docs)]
-    return [*lines, "", "*Nhận định của máy, không có trích dẫn:*", "",
-            f"- Vì sao quan trọng: {_plain(story['why'])}", f"- FPT nên làm gì: {_plain(story['todo'])}", ""]
+    return [*lines, ""]
 
 
 def _why_dropped(candidate: dict) -> str:
@@ -69,8 +68,8 @@ def render(week: str, result: dict, verification: dict, evidence: dict, llm) -> 
     claims = {claim["id"]: claim for c in verification["candidates"] for claim in c["claims"]}
     drafted = (result["draft"] or {}).get("stories", [])
     lines = [f"# Báo cáo duyệt bản nháp tuần {week}", "",
-             "Máy đã dò từng câu trích và từng con số trong bài gốc. Việc của người duyệt là xem câu tiếng Việt có nói đúng ý câu trích không, "
-             "và quyết định phần nhận định.", ""]
+             "Máy đã dò từng câu trích và từng con số trong bài gốc. Việc của người duyệt là xem câu tiếng Việt có nói đúng ý câu trích không. "
+             "Tin xếp theo số nguồn cùng đưa.", ""]
 
     warnings = [*result["warnings"], *evidence["warnings"]]
     if warnings:
@@ -82,7 +81,9 @@ def render(week: str, result: dict, verification: dict, evidence: dict, llm) -> 
         lines += [f"### {number}. {_plain(story['title'])}", ""]
         if drafted:
             entry = drafted[number - 1]
-            lines += [f"Độ tin cậy: **{CONFIDENCE[entry['verification']['confidence']]}**" + (". Tin chính." if entry.get("lead") else ""), ""]
+            # Bản nháp xếp theo số nguồn đưa tin, nên tin đứng đầu là tin chính.
+            lines += [f"Độ tin cậy: **{CONFIDENCE[entry['verification']['confidence']]}**. {result['sources'][number - 1]} nguồn đưa tin."
+                      + (" Tin chính." if number == 1 else ""), ""]
         lines += _story(story, claims, docs)
 
     if result["rejected"]:

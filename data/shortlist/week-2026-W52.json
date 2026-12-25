@@ -1,9 +1,9 @@
 {
  "week": "2026-W52",
- "note": "Gợi ý tự động theo số nguồn và hạng uy tín. Người biên tập chọn và viết lại trong data/editorial/.",
+ "note": "Gợi ý tự động, xếp theo số nguồn cùng đưa tin (score). Người biên tập chọn và viết lại trong data/editorial/.",
  "news": [
   {
-   "score": 8,
+   "score": 2,
    "sources": [
     "VTV",
     "VnExpress"
@@ -28,7 +28,7 @@
    ]
   },
   {
-   "score": 8,
+   "score": 2,
    "sources": [
     "Thanh Niên",
     "VnExpress"
@@ -53,7 +53,7 @@
    ]
   },
   {
-   "score": 7,
+   "score": 2,
    "sources": [
     "CNBC Technology",
     "TechCrunch"
@@ -78,7 +78,7 @@
    ]
   },
   {
-   "score": 6,
+   "score": 2,
    "sources": [
     "TechCrunch",
     "The Verge"
@@ -103,7 +103,7 @@
    ]
   },
   {
-   "score": 6,
+   "score": 2,
    "sources": [
     "BleepingComputer",
     "The Hacker News"
@@ -128,7 +128,7 @@
    ]
   },
   {
-   "score": 6,
+   "score": 2,
    "sources": [
     "TechCrunch",
     "The Verge"
@@ -153,7 +153,55 @@
    ]
   },
   {
-   "score": 5,
+   "score": 1,
+   "sources": [
+    "Quantum Journal"
+   ],
+   "items": [
+    {
+     "id": "be8b5c79c999fa4f",
+     "source": "Quantum Journal",
+     "group": "Quantum",
+     "title": "An Optimal Product-State Approximation for 2-Local Quantum Hamiltonians with Positive Terms",
+     "published_date": "2026-12-22T20:47:28+07:00",
+     "source_url": "https://quantum-journal.org/papers/q-2026-12-22-2315/"
+    }
+   ]
+  },
+  {
+   "score": 1,
+   "sources": [
+    "PRX Quantum"
+   ],
+   "items": [
+    {
+     "id": "2453bf86cc9aab07",
+     "source": "PRX Quantum",
+     "group": "Quantum",
+     "title": "Barriers to Dequantization of Near-Term Molecular Electronic Structure Methods",
+     "published_date": "2026-12-22T17:00:00+07:00",
+     "source_url": "http://link.aps.org/doi/10.1103/bsbv-gxhw"
+    }
+   ]
+  },
+  {
+   "score": 1,
+   "sources": [
+    "PRX Quantum"
+   ],
+   "items": [
+    {
+     "id": "2c909a52b102c7cb",
+     "source": "PRX Quantum",
+     "group": "Quantum",
+     "title": "High-Cooperativity Coupling and Spin-Resolved Extinction of Tin-Vacancy Centers in a Diamond-Like Microcavity",
+     "published_date": "2026-12-21T17:00:00+07:00",
+     "source_url": "http://link.aps.org/doi/10.1103/jhhs-kls1"
+    }
+   ]
+  },
+  {
+   "score": 1,
    "sources": [
     "Nature – Quantum information"
    ],
@@ -169,7 +217,7 @@
    ]
   },
   {
-   "score": 5,
+   "score": 1,
    "sources": [
     "Nature – Quantum information"
    ],
@@ -185,7 +233,71 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
+   "sources": [
+    "Quantum Journal"
+   ],
+   "items": [
+    {
+     "id": "b0acca63a6bbe551",
+     "source": "Quantum Journal",
+     "group": "Quantum",
+     "title": "Modeling and Characterization of Arbitrary Order Pulse Correlations for Quantum Key Distribution",
+     "published_date": "2026-12-22T19:34:44+07:00",
+     "source_url": "https://quantum-journal.org/papers/q-2026-12-22-2313/"
+    }
+   ]
+  },
+  {
+   "score": 1,
+   "sources": [
+    "Quantum Journal"
+   ],
+   "items": [
+    {
+     "id": "185d0aae91651ad5",
+     "source": "Quantum Journal",
+     "group": "Quantum",
+     "title": "Nonclassicality in correlations without causal order",
+     "published_date": "2026-12-22T20:57:49+07:00",
+     "source_url": "https://quantum-journal.org/papers/q-2026-12-22-2316/"
+    }
+   ]
+  },
+  {
+   "score": 1,
+   "sources": [
+    "Quantum Journal"
+   ],
+   "items": [
+    {
+     "id": "7425c9fa294c9456",
+     "source": "Quantum Journal",
+     "group": "Quantum",
+     "title": "Quantum Search without Global Diffusion",
+     "published_date": "2026-12-22T19:44:26+07:00",
+     "source_url": "https://quantum-journal.org/papers/q-2026-12-22-2314/"
+    }
+   ]
+  },
+  {
+   "score": 1,
+   "sources": [
+    "PRX Quantum"
+   ],
+   "items": [
+    {
+     "id": "11cc697283e2aca1",
+     "source": "PRX Quantum",
+     "group": "Quantum",
+     "title": "Tensor Network Representations for Intrinsically Mixed-State Topological Orders",
+     "published_date": "2026-12-23T17:00:00+07:00",
+     "source_url": "http://link.aps.org/doi/10.1103/4zl5-2gw8"
+    }
+   ]
+  },
+  {
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -201,7 +313,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -217,7 +329,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -233,7 +345,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -249,7 +361,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -265,7 +377,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Thanh Niên"
    ],
@@ -281,7 +393,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Thanh Niên"
    ],
@@ -297,7 +409,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Tuổi Trẻ"
    ],
@@ -313,7 +425,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Tuổi Trẻ"
    ],
@@ -329,7 +441,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -345,7 +457,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -361,7 +473,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Tuổi Trẻ"
    ],
@@ -377,7 +489,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -393,7 +505,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VTV"
    ],
@@ -409,7 +521,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VTV"
    ],
@@ -425,7 +537,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VTV"
    ],
@@ -441,7 +553,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Tuổi Trẻ"
    ],
@@ -457,7 +569,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -473,7 +585,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -489,7 +601,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -505,7 +617,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VTV"
    ],
@@ -521,7 +633,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -537,7 +649,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -553,7 +665,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VTV"
    ],
@@ -569,7 +681,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "BBC Technology"
    ],
@@ -585,7 +697,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -601,7 +713,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -617,7 +729,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Thanh Niên"
    ],
@@ -633,7 +745,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Thanh Niên"
    ],
@@ -649,7 +761,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "New York Times Technology"
    ],
@@ -665,7 +777,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -681,7 +793,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Thanh Niên"
    ],
@@ -697,7 +809,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -713,7 +825,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -729,7 +841,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -745,7 +857,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -761,7 +873,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Thanh Niên"
    ],
@@ -777,7 +889,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VnExpress"
    ],
@@ -793,7 +905,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "VTV"
    ],
@@ -809,7 +921,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "BBC Technology"
    ],
@@ -825,7 +937,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "New York Times Technology"
    ],
@@ -841,7 +953,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Thanh Niên"
    ],
@@ -857,7 +969,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "CNBC Technology"
    ],
@@ -873,7 +985,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Dân trí"
    ],
@@ -889,7 +1001,7 @@
    ]
   },
   {
-   "score": 4,
+   "score": 1,
    "sources": [
     "Dân trí"
    ],
@@ -901,118 +1013,6 @@
      "title": "Chàng trai 24 tuổi kiếm hàng triệu USD nhờ dạy AI cho người lớn tuổi",
      "published_date": "2026-12-21T15:49:32+07:00",
      "source_url": "https://dantri.com.vn/cong-nghe/chang-trai-24-tuoi-kiem-hang-trieu-usd-nho-day-ai-cho-nguoi-lon-tuoi-20261221110559908.htm"
-    }
-   ]
-  },
-  {
-   "score": 4,
-   "sources": [
-    "Dân trí"
-   ],
-   "items": [
-    {
-     "id": "ab1ea7f3a9757711",
-     "source": "Dân trí",
-     "group": "Việt Nam",
-     "title": "Con người có đang mất khả năng giám sát và kiểm soát AI?",
-     "published_date": "2026-12-23T18:14:07+07:00",
-     "source_url": "https://dantri.com.vn/cong-nghe/con-nguoi-co-dang-mat-kha-nang-giam-sat-va-kiem-soat-ai-20261223173132119.htm"
-    }
-   ]
-  },
-  {
-   "score": 4,
-   "sources": [
-    "VTV"
-   ],
-   "items": [
-    {
-     "id": "49c26079c19e60e4",
-     "source": "VTV",
-     "group": "Việt Nam",
-     "title": "Cuộc đua bảo mật trước sức mạnh của AI",
-     "published_date": "2026-12-21T21:04:00+07:00",
-     "source_url": "https://vtv.vn/cuoc-dua-bao-mat-truoc-suc-manh-cua-ai-100261221110142768.htm"
-    }
-   ]
-  },
-  {
-   "score": 4,
-   "sources": [
-    "Tuổi Trẻ"
-   ],
-   "items": [
-    {
-     "id": "31cd7829f957f566",
-     "source": "Tuổi Trẻ",
-     "group": "Việt Nam",
-     "title": "Các AI quên làm nhiệm vụ, bất ngờ yêu đương, rủ nhau làm đám cưới tập thể",
-     "published_date": "2026-12-24T18:41:00+07:00",
-     "source_url": "https://tuoitre.vn/cac-ai-quen-lam-nhiem-vu-bat-ngo-yeu-duong-ru-nhau-lam-dam-cuoi-tap-the-100261224171824839.htm"
-    }
-   ]
-  },
-  {
-   "score": 4,
-   "sources": [
-    "VnExpress"
-   ],
-   "items": [
-    {
-     "id": "49c4cf289e6cd3fe",
-     "source": "VnExpress",
-     "group": "Việt Nam",
-     "title": "Các CEO công nghệ mặc gì mùa đông năm nay?",
-     "published_date": "2026-12-21T10:34:00+07:00",
-     "source_url": "https://vnexpress.net/cac-ceo-cong-nghe-mac-gi-mua-dong-nam-nay-5158402.html"
-    }
-   ]
-  },
-  {
-   "score": 4,
-   "sources": [
-    "Dân trí"
-   ],
-   "items": [
-    {
-     "id": "76834e0573e32c2c",
-     "source": "Dân trí",
-     "group": "Việt Nam",
-     "title": "Các ông lớn công nghệ chi bao nhiêu tiền thuê bảo vệ?",
-     "published_date": "2026-12-22T08:38:09+07:00",
-     "source_url": "https://dantri.com.vn/cong-nghe/cac-ong-lon-cong-nghe-chi-bao-nhieu-tien-thue-bao-ve-20261204001050521.htm"
-    }
-   ]
-  },
-  {
-   "score": 4,
-   "sources": [
-    "Dân trí"
-   ],
-   "items": [
-    {
-     "id": "c899496c8e9bb4a2",
-     "source": "Dân trí",
-     "group": "Việt Nam",
-     "title": "Cách đặt mật khẩu dễ nhớ nhưng khó bị đánh cắp",
-     "published_date": "2026-12-23T11:17:41+07:00",
-     "source_url": "https://dantri.com.vn/cong-nghe/cach-dat-mat-khau-de-nho-nhung-kho-bi-danh-cap-20261223110521748.htm"
-    }
-   ]
-  },
-  {
-   "score": 4,
-   "sources": [
-    "Thanh Niên"
-   ],
-   "items": [
-    {
-     "id": "10683165757d735e",
-     "source": "Thanh Niên",
-     "group": "Việt Nam",
-     "title": "Có nên đầu tư vào điện thoại dùng pin silicon-carbon?",
-     "published_date": "2026-12-22T08:51:00+07:00",
-     "source_url": "https://thanhnien.vn/co-nen-dau-tu-vao-dien-thoai-dung-pin-silicon-carbon-18526122118442426.htm"
     }
    ]
   }

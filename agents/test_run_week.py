@@ -30,9 +30,9 @@ def s(value):
     return {"text": value, "claims": [ID]}
 
 
-STORY = {"field": 1, "priority": 0, "lead": True, "short": "Tấn công", "title": "Tấn công mạng tăng vọt",
+STORY = {"field": 1, "short": "Tấn công", "title": "Tấn công mạng tăng vọt",
          "headline": s("Cuộc gọi tăng 3.000%"), "summary": [s("Cuộc gọi tăng mạnh.")], "what": [s("Cuộc gọi ứng cứu tăng 3.000%.")],
-         "why": "Khách hàng sẽ hỏi FPT.", "todo": "Rà soát quy trình.", "number": None}
+         "number": None}
 VERIFIED = {"event": "Tấn công tăng", "claims": [claim("Cuộc gọi tăng 3.000%", [ev("d1"), ev("d2")])], "sponsored": False, "notes": ""}
 
 
@@ -203,22 +203,23 @@ class RunWeekTest(Folder):
 
     def test_no_valid_draft_returns_1_and_keeps_old_draft(self):
         store.save("draft", WEEK, {"bản": "cũ"})
-        bad = {**STORY, "todo": "Làm trong 30 ngày."}
+        bad = {**STORY, "title": "Làm trong 30 ngày."}
         self.assertEqual(self.main("all", client=self.client(story=bad)), 1)
         self.assertEqual(store.load("draft", WEEK), {"bản": "cũ"})
         text = self.review()
         self.assertIn("Cần người sửa", text)
         self.assertIn("Làm trong 30 ngày.", text)
 
-    def test_review_shows_quote_next_to_sentence_and_marks_opinion(self):
+    def test_review_shows_quote_next_to_sentence_and_has_no_opinion_part(self):
         self.main("all", client=self.client())
         lines = [line for line in self.review().splitlines() if line.strip()]
         at = next(n for n, line in enumerate(lines) if "Cuộc gọi ứng cứu tăng 3.000%." in line)
         self.assertIn("Đã xác minh", lines[at + 1])
         self.assertIn(QUOTE, lines[at + 2])
         self.assertIn("https://a.example.com/bai", lines[at + 2])
-        opinion = next(line for line in lines if "Khách hàng sẽ hỏi FPT." in line)
-        self.assertIn("Nhận định của máy, không có trích dẫn", lines[lines.index(opinion) - 1])
+        for gone in ("FPT nên làm gì", "Vì sao quan trọng", "Nhận định của máy", "phần nhận định"):
+            self.assertNotIn(gone, "\n".join(lines))
+        self.assertIn("2 nguồn đưa tin. Tin chính", "\n".join(lines))
         self.assertIn("USD", lines[-1])
 
     def test_review_lists_dropped_candidates_and_unreadable_pages(self):

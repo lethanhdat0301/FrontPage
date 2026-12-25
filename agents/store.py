@@ -18,7 +18,6 @@ MADE_BY = {"raw": "python collector/collect.py --week {}", "evidence": "python a
 
 # Dùng khi chưa có bản tin tuần trước để theo.
 FIELDS = ["AI và tác nhân", "An ninh mạng", "Lượng tử", "Chip và hạ tầng", "Robot và không gian", "Việt Nam"]
-PRIORITIES = ["Hành động ngay", "Theo dõi sát", "Quan sát"]
 
 
 class MissingFile(RuntimeError):
@@ -65,6 +64,6 @@ def previous_editorial(week: str) -> dict | None:
     return load("editorial", max(weeks)) if weeks else None
 
 
-def fields_and_priorities(week: str) -> tuple[list[str], list[str]]:
-    previous = previous_editorial(week) or {}
-    return previous.get("fields") or FIELDS, previous.get("priorities") or PRIORITIES
+def fields(week: str) -> list[str]:
+    """Danh sách lĩnh vực, theo bản biên tập tuần trước nếu có."""
+    return (previous_editorial(week) or {}).get("fields") or FIELDS

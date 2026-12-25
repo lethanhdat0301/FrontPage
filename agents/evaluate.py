@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "collector"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_issue  # noqa: E402
 import check  # noqa: E402
 import collect  # noqa: E402
 import store  # noqa: E402
@@ -47,10 +48,10 @@ METRICS = [
     ("Kiểm chứng", "su_kien_bi_loai", "Sự kiện bị loại", "", DOWN),
     ("Kiểm chứng", "chi_phi_kiem_chung", "Chi phí", "USD", DOWN),
     ("Tổng hợp", "so_tin", "Số tin trong bản nháp", "", INFO),
-    ("Tổng hợp", "tin_hanh_dong_ngay", "Tin xếp mức ưu tiên cao nhất", "", INFO),
     ("Tổng hợp", "linh_vuc_nhieu_tin_nhat", "Số tin của lĩnh vực nhiều nhất", "", DOWN),
     ("Tổng hợp", "linh_vuc_khong_co_tin", "Lĩnh vực có sự kiện đủ tin cậy mà không có tin", "", DOWN),
     ("Tổng hợp", "su_kien_lon_bi_bo", "Sự kiện báo chí có độ tin cậy cao không được dùng", "", DOWN),
+    ("Tổng hợp", "su_kien_nong_bi_bo", "Sự kiện nhiều nguồn hơn mà bị bỏ khỏi bản nháp", "", DOWN),
     ("Tổng hợp", "bien_tap_co_trong_ban_nhap", "Tin của bản viết tay có trong bản nháp", "%", UP),
     ("Tổng hợp", "tin_tin_cay_cao", "Tin có độ tin cậy cao", "", UP),
     ("Tổng hợp", "truong_qua_dai", "Trường dài quá mức", "", DOWN),
@@ -105,7 +106,7 @@ def score(week: str) -> dict:
     """Điểm của một tuần. Mục nào chưa có dữ liệu thì là None."""
     evidence, verification = store.load("evidence", week), store.load("verification", week)
     draft, editorial = _optional("draft", week), _optional("editorial", week)
-    fields, _ = store.fields_and_priorities(week)
+    fields = store.fields(week)
     trusted = check.load_trusted()
     candidates = evidence["candidates"]
     by_id = {c["id"]: c for c in candidates}
@@ -143,19 +144,25 @@ def score(week: str) -> dict:
     }
 
     stories = (draft or {}).get("stories")
-    drafted = dict.fromkeys(["so_tin", "tin_hanh_dong_ngay", "linh_vuc_nhieu_tin_nhat", "linh_vuc_khong_co_tin", "su_kien_lon_bi_bo",
+    drafted = dict.fromkeys(["so_tin", "linh_vuc_nhieu_tin_nhat", "linh_vuc_khong_co_tin", "su_kien_lon_bi_bo",
+                             "su_kien_nong_bi_bo",
                              "bien_tap_co_trong_ban_nhap", "tin_tin_cay_cao", "truong_qua_dai", "tin_khong_co_con_so"])
     if stories:
         used = {i.rpartition(":")[0] for s in stories for i in (s.get("verification") or {}).get("claims_used", [])}
         per_field = Counter(s["field"] for s in stories)
         open_fields = {by_id[c["id"]]["field"] for c in checked if c["confidence"] != "thap" and c["id"] in by_id}
+        # Bản nháp phải lấy tin theo số nguồn đưa tin. Đếm các sự kiện dùng được mà bị bỏ, trong khi sự kiện ít nguồn hơn lại được dùng.
+        news = {it["id"]: it for it in store.load("raw", week)["items"]}
+        heat = {c["id"]: build_issue.source_count([news[i] for i in c["item_ids"] if i in news]) for c in candidates}
+        coolest = min((heat[i] for i in used if i in heat), default=None)
         drafted = {
             "so_tin": len(stories),
-            "tin_hanh_dong_ngay": sum(s["priority"] == 0 for s in stories),
             "linh_vuc_nhieu_tin_nhat": max(per_field.values()),
             "linh_vuc_khong_co_tin": len(open_fields - set(per_field) - {None}),
             "su_kien_lon_bi_bo": sum(c["confidence"] == "cao" and c["id"] not in used and by_id.get(c["id"], {}).get("kind") == "news"
                                      for c in checked),
+            "su_kien_nong_bi_bo": None if coolest is None else sum(
+                c["confidence"] != "thap" and c["id"] not in used and heat.get(c["id"], 0) > coolest for c in checked),
             "bien_tap_co_trong_ban_nhap": _covered(editorial, {i for s in stories for i in s.get("items", [])}),
             "tin_tin_cay_cao": sum((s.get("verification") or {}).get("confidence") == "cao" for s in stories),
             "truong_qua_dai": sum(len(str(s.get(name, "")).strip()) > limit for s in stories for name, limit in summarize.LIMITS.items()),

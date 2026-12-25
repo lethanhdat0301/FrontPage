@@ -14,12 +14,24 @@ Rồi mở `http://localhost:5173`. Trang có ba tab (Bản tin, Tín hiệu, Co
 
 Nội dung trang nằm trong `web/issue.js`. File này được dựng từ tin đã thu thập, đừng sửa tay.
 
+### Tin nóng xếp theo số nguồn
+
+Tin nóng là tin được nhiều nguồn cùng đưa. Điểm của một tin là số tổ chức khác nhau, trong các nguồn đang thu thập, đã đưa tin đó; nhiều chuyên mục của cùng một tổ chức (ví dụ các mục của arXiv) tính là một nguồn. Hạng uy tín A đến E không cộng vào điểm, chỉ dùng để xếp các cụm bằng điểm trong danh sách gợi ý. Cả ba nơi dùng chung một cách đếm (`source_count` trong `collector/build_issue.py`):
+
+- Danh sách gợi ý (`shortlist`) xếp cụm tin theo số nguồn.
+- Agent xếp sự kiện theo số nguồn trước khi chọn và viết, rồi xếp bản nháp theo số nguồn.
+- Bước `build` xếp lại các tin trên trang theo số nguồn. Tin nhiều nguồn nhất là tin chính; bằng nhau thì giữ thứ tự trong bản biên tập. Trường `lead` trong bản biên tập không còn tác dụng.
+
+Bài tìm thêm trên web không được đếm, vì bước đó chỉ chạy cho sự kiện có một nơi đưa nên đếm vào sẽ không công bằng giữa các sự kiện.
+
+Trang chỉ đưa tin: không có mức ưu tiên ("Hành động ngay", "Theo dõi sát", "Quan sát"), không có phần nhận định "Vì sao quan trọng" và không có phần đề xuất "FPT nên làm gì". Màu trên trang chỉ nói thứ hạng theo số nguồn: tin nóng nhất, ba tin nóng tiếp theo, các tin còn lại. Bản biên tập cũ còn `priorities`, `priority`, `why`, `todo` vẫn dựng được, các trường đó bị bỏ qua.
+
 ### Làm số bản tin hàng tuần
 
 1. Thu thập tin: `python collector/collect.py` (xem mục dưới).
-2. Xem gợi ý: `python collector/build_issue.py shortlist` ghi ra `data/shortlist/week-<tuần>.json` các cụm tin nhiều nguồn cùng đưa, paper được bình chọn nhiều và lỗ hổng đang bị khai thác.
-3. Viết bản biên tập `data/editorial/week-<tuần>.json`: chọn tin, xếp lĩnh vực và mức ưu tiên, viết "chuyện gì", "vì sao quan trọng", "FPT nên làm gì". Mỗi tin ghi mã các bài gốc trong `items`. Lấy file của tuần trước làm mẫu.
-4. Dựng trang: `python collector/build_issue.py build`. Bước này lấy số nguồn, tên nguồn và link bài từ tin gốc rồi ghi ra `web/issue.js`. Nếu bản biên tập sai (mã bài không có, thiếu chữ, con số quá dài), lệnh báo hết các lỗi và không ghi file.
+2. Xem gợi ý: `python collector/build_issue.py shortlist` ghi ra `data/shortlist/week-<tuần>.json` các cụm tin xếp theo số nguồn cùng đưa, paper được bình chọn nhiều và lỗ hổng đang bị khai thác.
+3. Viết bản biên tập `data/editorial/week-<tuần>.json`: chọn tin, xếp lĩnh vực, viết "chuyện gì". Mỗi tin ghi mã mọi bài gốc về sự kiện đó trong `items`, vì số nguồn được đếm từ danh sách này. Lấy file của tuần trước làm mẫu.
+4. Dựng trang: `python collector/build_issue.py build`. Bước này lấy số nguồn, tên nguồn và link bài từ tin gốc, xếp tin theo số nguồn rồi ghi ra `web/issue.js`. Nếu bản biên tập sai (mã bài không có, thiếu chữ, con số quá dài), lệnh báo hết các lỗi và không ghi file.
 
 Thêm `--week 2026-W52` vào bước 2 và 4 để làm cho tuần khác tuần hiện tại.
 
@@ -33,7 +45,7 @@ Ba agent trong `agents/` đọc tin đã thu thập, kiểm chứng rồi viết
 | --- | --- | --- |
 | Crawl | Chọn khoảng 50 sự kiện đáng chú ý, tìm thêm nguồn ở các trang tin cậy cho tin chỉ có một nơi đưa, lấy toàn văn | `data/evidence/week-<tuần>.json` |
 | Verify | Rút từng khẳng định kèm câu trích. Code dò lại câu trích trong bài gốc, đếm nguồn độc lập và gắn nhãn | `data/verification/week-<tuần>.json` |
-| Tổng hợp | Viết 10 đến 12 tin từ các khẳng định đạt. Code kiểm lại từng câu và từng con số | `data/editorial/week-<tuần>.draft.json` và `data/review/week-<tuần>.md` |
+| Tổng hợp | Viết 10 đến 12 tin, lấy sự kiện nhiều nguồn đưa trước. Code kiểm lại từng câu và từng con số, rồi xếp tin theo số nguồn | `data/editorial/week-<tuần>.draft.json` và `data/review/week-<tuần>.md` |
 
 Cài một lần:
 
@@ -58,7 +70,7 @@ Các agent không bao giờ ghi vào bản biên tập chính thức hay trang w
 | --- | --- |
 | `python agents/run_week.py crawl` (hoặc `verify`, `summarize`) | Chạy riêng một agent |
 | `... --add <mã tin> <mã tin>` | Thêm tay tin trong `data/raw` vào danh sách cần kiểm chứng |
-| `... --limit 30` | Giảm số sự kiện để chạy rẻ hơn. Máy giữ các sự kiện quan trọng nhất, chia đều cho các lĩnh vực |
+| `... --limit 30` | Giảm số sự kiện để chạy rẻ hơn. Máy giữ các sự kiện nhiều nguồn đưa nhất, chia đều cho các lĩnh vực |
 | `... --budget-usd 10` | Đổi trần chi phí. Mặc định 20 USD |
 | `... --replay` | Phát lại lần chạy trọn gần nhất từ bản lưu, không cần mạng hay key |
 | `... --force` | Hỏi Claude và tải trang lại từ đầu |
@@ -92,13 +104,13 @@ Mỗi sự kiện lấy tối đa một bài hạng D và một bài hạng E, x
 
 Ngày tháng và số trong tên sản phẩm cũng được dò như con số. Chữ số dính liền trong tên như "W3C", "5G" thì không. Câu trích tiếng Nhật, tiếng Trung được đọc theo cách viết của chúng: "約6万件" là khoảng 60.000, "10月" là tháng 10.
 
-Code chỉ biết câu trích có thật và con số có khớp. Câu tiếng Việt có nói đúng ý câu trích không thì người duyệt phải đọc. Phần "vì sao quan trọng" và "FPT nên làm gì" là nhận định của máy, viết dựa trên mô tả FPT trong `agents/prompts/fpt_context.md`. QACI nên đọc và sửa file đó cho đúng; đừng ghi con số vào đó.
+Code chỉ biết câu trích có thật và con số có khớp. Câu tiếng Việt có nói đúng ý câu trích không thì người duyệt phải đọc. Bản nháp không có câu nhận định nào: mọi câu đều phải dẫn khẳng định có câu trích. Máy cũng không xếp mức ưu tiên và không được cho biết gì về FPT; thứ tự tin do số nguồn quyết định. Việc duy nhất máy tự chọn là xếp tin vào lĩnh vực nào.
 
 Mỗi trường có giới hạn độ dài, ghi ở `LIMITS` trong `agents/summarize.py`. Tin dài quá được trả lại cho Claude viết gọn một lần. Vẫn dài thì tin ở lại bản nháp và báo cáo có cảnh báo để người duyệt cắt.
 
 ### Chấm điểm sau khi sửa prompt hoặc code
 
-`agents/evaluate.py` đếm từ các file đã lưu: tin bị báo thiếu số, câu trích không khớp, bài tìm thêm dùng được, số tin mỗi lĩnh vực, tin của bản viết tay có trong bản nháp, chi phí từng bước. Cách dùng:
+`agents/evaluate.py` đếm từ các file đã lưu: tin bị báo thiếu số, câu trích không khớp, bài tìm thêm dùng được, số tin mỗi lĩnh vực, sự kiện nhiều nguồn hơn mà bị bỏ khỏi bản nháp, tin của bản viết tay có trong bản nháp, chi phí từng bước. Cách dùng:
 
 ```powershell
 python agents/evaluate.py --week 2026-W52 --save data/review/week-2026-W52.scores-truoc.json

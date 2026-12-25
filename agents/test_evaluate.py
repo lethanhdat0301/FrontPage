@@ -24,9 +24,9 @@ def claim(claim_id, label, *doc_ids, missing=(), rejected=0):
             "rejected_quotes": [{**entry, "doc_id": "d1"}] * rejected + [{"doc_id": "d1", "quote": "x", "note": "trái"}] * rejected}
 
 
-def story(story_id, field, priority, confidence, items, claims, **more):
-    return {"id": story_id, "field": field, "priority": priority, "short": "Tên", "title": "Tiêu đề", "headline": "Câu", "summary": "Tóm tắt.",
-            "what": "Chuyện.", "why": "Vì sao.", "todo": "Làm gì.", "items": items,
+def story(story_id, field, confidence, items, claims, **more):
+    return {"id": story_id, "field": field, "short": "Tên", "title": "Tiêu đề", "headline": "Câu", "summary": "Tóm tắt.",
+            "what": "Chuyện.", "items": items,
             "verification": {"confidence": confidence, "claims_used": claims, "extra_sources": []}, **more}
 
 
@@ -53,9 +53,9 @@ class Saved(Folder):
             {"id": "k", "confidence": "cao", "sponsored": False, "error": None, "claims": [claim("k:c1", "xac_minh", "d1")]}]})
 
     def draft(self):
-        store.save("draft", WEEK, {"fields": ["AI", "An ninh mạng", "Lượng tử"], "priorities": ["Hành động ngay", "Theo dõi sát"], "stories": [
-            story(1, 0, 0, "trung_binh", ["a"], ["a:c1"], number={"value": "5%", "meaning": "m"}, why=LONG),
-            story(2, 0, 1, "cao", ["b"], ["b:c1"])]})
+        store.save("draft", WEEK, {"fields": ["AI", "An ninh mạng", "Lượng tử"], "stories": [
+            story(1, 0, "trung_binh", ["a"], ["a:c1"], number={"value": "5%", "meaning": "m"}, what=LONG),
+            story(2, 0, "cao", ["b"], ["b:c1"])]})
 
     def editorial(self):
         path = store.path("editorial", WEEK)
@@ -99,9 +99,19 @@ class ScoreTest(Saved):
     def test_draft_is_scored(self):
         self.draft()
         got = evaluate.score(WEEK)
-        expected = {"so_tin": 2, "tin_hanh_dong_ngay": 1, "linh_vuc_nhieu_tin_nhat": 2, "linh_vuc_khong_co_tin": 1, "tin_tin_cay_cao": 1,
+        self.assertNotIn("tin_hanh_dong_ngay", got)  # mức ưu tiên đã bỏ
+        expected = {"so_tin": 2, "linh_vuc_nhieu_tin_nhat": 2, "linh_vuc_khong_co_tin": 1, "tin_tin_cay_cao": 1,
                     "truong_qua_dai": 1, "tin_khong_co_con_so": 1, "su_kien_lon_bi_bo": 1}
         self.assertEqual({key: got[key] for key in expected}, expected)
+
+    def test_hotter_event_left_out_of_the_draft_is_counted(self):
+        self.draft()
+        self.assertEqual(evaluate.score(WEEK)["su_kien_nong_bi_bo"], 0)  # mọi sự kiện đều chỉ có một nguồn
+        store.save("raw", WEEK, raw(*[item(x) for x in "abcd"], item("e", source="Báo E")))
+        evidence = store.load("evidence", WEEK)
+        evidence["candidates"][2]["item_ids"] = ["c", "e"]  # sự kiện c có hai nguồn, bản nháp chỉ dùng a và b
+        store.save("evidence", WEEK, evidence)
+        self.assertEqual(evaluate.score(WEEK)["su_kien_nong_bi_bo"], 1)
 
     def test_hand_written_issue_is_the_yardstick_when_it_exists(self):
         self.draft()

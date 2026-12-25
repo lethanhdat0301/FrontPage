@@ -5,9 +5,13 @@ Hai bước, chạy theo thứ tự:
   python collector/build_issue.py shortlist   Gợi ý tin đáng chú ý trong tuần, ghi vào data/shortlist/
   python collector/build_issue.py build       Ghép bản biên tập với tin gốc, ghi ra web/issue.js
 
-Bản biên tập (data/editorial/week-<tuần>.json) do người viết: chọn tin, xếp mức ưu tiên,
-viết "vì sao quan trọng" và "FPT nên làm gì". Mỗi tin trong đó trỏ tới mã các tin gốc.
+Bản biên tập (data/editorial/week-<tuần>.json) do người viết: chọn tin, xếp lĩnh vực,
+viết "chuyện gì". Mỗi tin trong đó trỏ tới mã các tin gốc.
 Bước build lấy số nguồn, tên nguồn và link bài từ tin gốc, nên trang luôn khớp với dữ liệu thu thập.
+
+Tin nóng là tin được nhiều nguồn cùng đưa. Cả danh sách gợi ý lẫn trang web đều xếp theo số nguồn,
+tin nhiều nguồn nhất là tin chính. Trang chỉ đưa tin: không có phần nhận định "vì sao quan trọng",
+không có mức ưu tiên và không đề xuất việc FPT nên làm.
 
 Chỉ dùng thư viện chuẩn của Python 3.10+.
 """
@@ -91,24 +95,29 @@ def cluster_news(items: list[dict], threshold: float = 0.45, min_shared: int = 3
     return list(groups.values())
 
 
-def cluster_score(cluster: list[dict]) -> int:
-    """Điểm của cụm: cộng hạng uy tín của từng nguồn khác nhau đưa tin."""
-    ranks = {it["source"]: it["rank"] for it in cluster}
+def source_count(items: list[dict]) -> int:
+    """Điểm nóng của một sự kiện: số tổ chức khác nhau đưa tin. Nhiều chuyên mục của cùng một tổ chức tính là một nguồn."""
+    return len({it["org"] for it in items})
+
+
+def rank_weight(items: list[dict]) -> int:
+    """Tổng hạng uy tín của các nguồn. Chỉ dùng để xếp các cụm có cùng số nguồn."""
+    ranks = {it["source"]: it["rank"] for it in items}
     return sum(RANK_WEIGHT.get(rank, 1) for rank in ranks.values())
 
 
 def build_shortlist(raw: dict, top: int = 60) -> dict:
     items = raw["items"]
     news = [it for it in items if not is_paper(it) and it["source"] != "CISA KEV"]
-    clusters = sorted(cluster_news(news), key=lambda c: (-cluster_score(c), -len(c), c[0]["title"]))
+    clusters = sorted(cluster_news(news), key=lambda c: (-source_count(c), -rank_weight(c), -len(c), c[0]["title"]))
     brief = lambda it: {"id": it["id"], "source": it["source"], "group": it["group"], "title": it["title"],
                         "published_date": it["published_date"], "source_url": it["source_url"]}
     voted = [it for it in items if (it.get("extra") or {}).get("upvotes") is not None]
     voted.sort(key=lambda it: -it["extra"]["upvotes"])
     return {
         "week": raw["week"],
-        "note": "Gợi ý tự động theo số nguồn và hạng uy tín. Người biên tập chọn và viết lại trong data/editorial/.",
-        "news": [{"score": cluster_score(c), "sources": sorted({it["source"] for it in c}), "items": [brief(it) for it in c]}
+        "note": "Gợi ý tự động, xếp theo số nguồn cùng đưa tin (score). Người biên tập chọn và viết lại trong data/editorial/.",
+        "news": [{"score": source_count(c), "sources": sorted({it["source"] for it in c}), "items": [brief(it) for it in c]}
                  for c in clusters[:top]],
         "papers": [dict(brief(it), upvotes=it["extra"]["upvotes"]) for it in voted[:15]],
         "exploited_vulnerabilities": [dict(brief(it), **it.get("extra", {})) for it in items if it["source"] == "CISA KEV"],
@@ -117,7 +126,9 @@ def build_shortlist(raw: dict, top: int = 60) -> dict:
 
 # ---------- Dựng số bản tin ----------
 
-STORY_TEXT = ("short", "title", "what", "why", "todo")
+STORY_TEXT = ("short", "title", "what")
+# lead do số nguồn quyết định. priority, why và todo là mức ưu tiên, nhận định, đề xuất đã bỏ; bản biên tập cũ có thể còn.
+NOT_ON_PAGE = ("items", "lead", "priority", "why", "todo")
 NUMBER_MAX = 10  # con số dài hơn sẽ tràn ô ở tab Con số
 
 
@@ -125,9 +136,9 @@ def build_issue(raw: dict, editorial: dict) -> dict:
     """Ghép bản biên tập với tin gốc. Báo lỗi rõ ràng nếu bản biên tập sai."""
     errors: list[str] = []
     by_id = {it["id"]: it for it in raw["items"]}
-    fields, priorities = editorial.get("fields") or [], editorial.get("priorities") or []
-    if not fields or not priorities:
-        errors.append("Thiếu danh sách fields hoặc priorities.")
+    fields = editorial.get("fields") or []
+    if not fields:
+        errors.append("Thiếu danh sách fields.")
     stories, seen_ids = [], set()
     for pos, entry in enumerate(editorial.get("stories") or [], 1):
         label = f"Tin thứ {pos} (id {entry.get('id')})"
@@ -139,8 +150,6 @@ def build_issue(raw: dict, editorial: dict) -> dict:
                 errors.append(f"{label}: thiếu {key}.")
         if not isinstance(entry.get("field"), int) or not 0 <= entry["field"] < len(fields):
             errors.append(f"{label}: field phải từ 0 đến {len(fields) - 1}.")
-        if not isinstance(entry.get("priority"), int) or not 0 <= entry["priority"] < len(priorities):
-            errors.append(f"{label}: priority phải từ 0 đến {len(priorities) - 1}.")
         number = entry.get("number")
         if number is not None:
             value = str((number or {}).get("value") or "").strip()
@@ -159,22 +168,21 @@ def build_issue(raw: dict, editorial: dict) -> dict:
         names = list(dict.fromkeys(it["source"] for it in sources))
         firsts = [next(it for it in sources if it["source"] == name) for name in names]
         sources = firsts + [it for it in sources if it not in firsts]  # mỗi nguồn một bài trước, rồi mới tới bài thứ hai
-        story = {k: v for k, v in entry.items() if k != "items"}
-        story["sources"] = len(names)
+        story = {k: v for k, v in entry.items() if k not in NOT_ON_PAGE}
+        story["sources"] = source_count(sources)
         story["from"] = ", ".join(names)
         story["links"] = [{"source": it["source"], "title": it["title"], "url": it["source_url"]} for it in sources]
         stories.append(story)
     if not stories:
         errors.append("Bản biên tập chưa có tin nào.")
-    leads = [s.get("id") for s in stories if s.get("lead")]
-    if len(leads) != 1:
-        errors.append(f"Cần đúng một tin có lead: true, hiện có {len(leads)}.")
     numbered = {s.get("id") for s in stories if s.get("number")}
     for story_id in editorial.get("numberOrder") or []:
         if story_id not in numbered:
             errors.append(f"numberOrder có id {story_id} nhưng tin đó không có number.")
     if errors:
         raise IssueError("Bản biên tập có lỗi:\n- " + "\n- ".join(errors))
+    stories.sort(key=lambda s: -s["sources"])  # tin nhiều nguồn đưa nhất lên đầu; bằng nhau thì giữ thứ tự người viết
+    stories[0]["lead"] = True
 
     _, week_end = collect.week_bounds(raw["week"])
     updated = datetime.fromisoformat(raw["updated_at"]).astimezone(collect.VN_TZ)
@@ -185,10 +193,10 @@ def build_issue(raw: dict, editorial: dict) -> dict:
         "meetingShort": f"{WEEKDAYS[week_end.weekday()].capitalize()} {week_end:%d/%m}",
         "updated": f"{updated:%H:%M} ngày {updated:%d/%m/%Y}",
         "sources": f"{len(raw['items']):,} tin của {len({it['source'] for it in raw['items']})} nguồn".replace(",", "."),
-        "note": "Nhận định và đề xuất là bản nháp, chờ QACI duyệt.",
+        "note": "Xếp theo số nguồn cùng đưa tin.",
     }
     issue.update(editorial.get("issue") or {})
-    return {"issue": issue, "fields": fields, "priorities": priorities,
+    return {"issue": issue, "fields": fields,
             "numberOrder": editorial.get("numberOrder") or [], "stories": stories}
 
 

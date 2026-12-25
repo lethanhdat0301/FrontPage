@@ -20,10 +20,10 @@ USABLE_LABELS = ("xac_minh", "mot_nguon", "theo_cong_bo")
 MIN_STORIES = 10
 SECURITY_FIELD = "An ninh mạng"
 SENTENCE_FIELDS = ("headline", "summary", "what")
-PLAIN_FIELDS = ("short", "title", "why", "todo")
+PLAIN_FIELDS = ("short", "title")
 # Số ký tự tối đa của từng trường. prompts/summarize.md ghi đúng các số này, có test giữ cho hai bên khớp nhau.
-# Mức của summary, what, why, todo lấy theo bản tin QACI viết tay tuần 2026-W52, cộng thêm một ít.
-LIMITS = {"short": 25, "title": 70, "headline": 60, "summary": 250, "what": 400, "why": 160, "todo": 150}
+# Mức của summary và what lấy theo bản tin QACI viết tay tuần 2026-W52, cộng thêm một ít.
+LIMITS = {"short": 25, "title": 70, "headline": 60, "summary": 250, "what": 400}
 # "theo dõi", "tiếp theo" không phải là dẫn lời ai.
 ATTRIBUTION = re.compile(r"(?<!tiếp )(?<!kéo )\btheo\b(?! (?:dõi|đuổi|đó|hướng))|công bố|cho biết|tuyên bố", re.IGNORECASE)
 
@@ -37,8 +37,8 @@ IDS = {"type": "array", "items": TEXT}
 SENTENCE = _object(text=TEXT, claims=IDS)
 SENTENCES = {"type": "array", "items": SENTENCE}
 SCHEMA = _object(stories={"type": "array", "items": _object(
-    field={"type": "integer"}, priority={"type": "integer"}, lead={"type": "boolean"}, short=TEXT, title=TEXT,
-    headline=SENTENCE, summary=SENTENCES, what=SENTENCES, why=TEXT, todo=TEXT,
+    field={"type": "integer"}, short=TEXT, title=TEXT,
+    headline=SENTENCE, summary=SENTENCES, what=SENTENCES,
     number={"anyOf": [_object(value=TEXT, meaning=TEXT, claims=IDS), {"type": "null"}]})})
 
 
@@ -67,6 +67,19 @@ def said_by(entry: dict, doc: dict) -> str:
     return f"{doc['source']} (thuật lại lời {who})" if who else doc["source"]
 
 
+def story_items(story: dict, claims: dict[str, dict], docs: dict[str, dict], events: dict[str, list[str]]) -> list[str]:
+    """Mã tin thô của một tin: bài được trích đứng trước, rồi tới các bài còn lại của những sự kiện tin này dùng."""
+    used = [claims[i] for i in claims_used(story)]
+    quoted = [doc["item_id"] for claim in used for _, doc in quoted_docs(claim, docs) if doc["item_id"]]
+    whole = [i for claim in used for i in events[claim["id"].rpartition(":")[0]]]
+    return list(dict.fromkeys(quoted + whole))
+
+
+def source_count(story: dict, claims: dict[str, dict], docs: dict[str, dict], events: dict[str, list[str]], by_id: dict[str, dict]) -> int:
+    """Điểm nóng của một tin: số tổ chức đưa các sự kiện tin này dùng, đếm trên tin đã thu thập."""
+    return build_issue.source_count([by_id[i] for i in story_items(story, claims, docs, events) if i in by_id])
+
+
 def field_text(story: dict, name: str) -> str:
     """Chữ của một trường đúng như sẽ nằm trong bản nháp."""
     if name in SENTENCE_FIELDS:
@@ -80,7 +93,7 @@ def length_problems(story: dict) -> list[str]:
             for name, limit in LIMITS.items() if len(text := field_text(story, name)) > limit]
 
 
-def check_story(story: dict, claims: dict[str, dict], docs: dict[str, dict], fields: list[str], priorities: list[str]) -> list[str]:
+def check_story(story: dict, claims: dict[str, dict], docs: dict[str, dict], fields: list[str]) -> list[str]:
     """Các lỗi của một tin. Danh sách rỗng nghĩa là tin dùng được."""
     problems = []
     used = claims_used(story)
@@ -121,56 +134,41 @@ def check_story(story: dict, claims: dict[str, dict], docs: dict[str, dict], fie
             problems.append("what: có dùng khẳng định theo_cong_bo nên phải viết rõ ai công bố, ví dụ \"Theo OpenAI, ...\".")
     if not 0 <= story["field"] < len(fields):
         problems.append(f"field phải từ 0 đến {len(fields) - 1}.")
-    if not 0 <= story["priority"] < len(priorities):
-        problems.append(f"priority phải từ 0 đến {len(priorities) - 1}.")
     return problems
 
 
 # ---------- Bản nháp ----------
 
-def _lead_position(stories: list[dict]) -> int:
-    """Đúng một tin chính. Thiếu hoặc thừa thì lấy tin ưu tiên cao nhất, tin đứng trước thắng."""
-    marked = [n for n, story in enumerate(stories) if story["lead"]]
-    return min(marked or range(len(stories)), key=lambda n: stories[n]["priority"])
-
-
 def to_editorial(stories: list[dict], claims: dict[str, dict], docs: dict[str, dict], fields: list[str],
-                 priorities: list[str]) -> dict:
-    """Đổi các tin đã đạt sang đúng khuôn data/editorial."""
-    lead = _lead_position(stories) if stories else None
+                 events: dict[str, list[str]]) -> dict:
+    """Đổi các tin đã đạt sang đúng khuôn data/editorial. Thứ tự tin giữ nguyên; tin chính là tin đứng đầu, do bước build đánh dấu."""
     out = []
     for position, story in enumerate(stories):
         used = [claims[i] for i in claims_used(story)]
         quoted = [doc for claim in used for _, doc in quoted_docs(claim, docs)]
-        items = [d["item_id"] for d in quoted if d["item_id"]]
-        if not items:  # chỉ trích bài tìm thêm: trỏ về tin thô của chính sự kiện đó
-            candidates = {claim["id"].rpartition(":")[0] for claim in used}
-            items = [d["item_id"] for key, d in docs.items() if key.rpartition(":")[0] in candidates and d["item_id"]]
         extra = {d["url"]: d["source"] for d in quoted if not d["item_id"]}
-        entry = {"id": position + 1, "field": story["field"], "priority": story["priority"]}
-        if position == lead:
-            entry["lead"] = True
+        entry = {"id": position + 1, "field": story["field"]}
         entry |= {"short": story["short"], "title": story["title"]}
         entry |= {name: field_text(story, name) for name in SENTENCE_FIELDS}
-        entry |= {"why": story["why"], "todo": story["todo"]}
         if story["number"]:
             entry["number"] = {"value": story["number"]["value"], "meaning": story["number"]["meaning"]}
-        entry["items"] = list(dict.fromkeys(items))
+        # Mọi bài của sự kiện, không chỉ bài được trích: trang đếm số nguồn đưa tin từ danh sách này.
+        entry["items"] = story_items(story, claims, docs, events)
         entry["verification"] = {"confidence": check.lowest(check.LEVEL[c["label"]] for c in used),
                                  "claims_used": [c["id"] for c in used],
                                  "extra_sources": [{"url": url, "source": source} for url, source in extra.items()]}
         out.append(entry)
-    return {"fields": fields, "priorities": priorities, "numberOrder": [s["id"] for s in out if "number" in s], "stories": out}
+    return {"fields": fields, "numberOrder": [s["id"] for s in out if "number" in s], "stories": out}
 
 
 # ---------- Hỏi Claude ----------
 
 def _prompt(week: str, candidates: list[dict], claims: dict[str, dict], docs: dict[str, dict], fields: list[str],
-            priorities: list[str]) -> str:
+            heat: dict[str, int]) -> str:
     events = []
-    for candidate in candidates:
+    for candidate in sorted(candidates, key=lambda c: -heat[c["id"]]):  # sự kiện nhiều nguồn đưa nhất đứng đầu
         field = candidate["field"]
-        lines = [f"Sự kiện: {candidate['event']} (độ tin cậy {candidate['confidence']}"
+        lines = [f"Sự kiện: {candidate['event']} ({heat[candidate['id']]} nguồn đưa tin, độ tin cậy {candidate['confidence']}"
                  + (f", lĩnh vực gợi ý {field})" if field is not None else ")")]
         if candidate["notes"]:
             lines.append(f"Ghi chú: {candidate['notes']}")
@@ -180,13 +178,11 @@ def _prompt(week: str, candidates: list[dict], claims: dict[str, dict], docs: di
                       for entry, (quote, doc) in zip(claim["evidence"], quoted_docs(claim, docs))]
         events.append("\n".join(lines))
     parts = [f"Tuần {week}.",
-             "Về FPT, để viết `why` và `todo`:\n" + load_prompt("fpt_context"),
              "Lĩnh vực (`field`):\n" + "\n".join(f"{i}. {name}" for i, name in enumerate(fields)),
-             "Mức ưu tiên (`priority`):\n" + "\n".join(f"{i}. {name}" for i, name in enumerate(priorities)),
-             "Các sự kiện đã kiểm chứng:\n" + as_data("su_kien", "\n\n".join(events))]
+             "Các sự kiện đã kiểm chứng, xếp theo số nguồn đưa tin:\n" + as_data("su_kien", "\n\n".join(events))]
     previous = store.previous_editorial(week)
     if previous:
-        keys = ("short", "title", "headline", "summary", "what", "why", "todo")
+        keys = ("short", "title", "headline", "summary", "what")
         sample = [{key: story[key] for key in keys if key in story} for story in previous["stories"][:3]]
         parts.append("Vài tin của tuần trước, chỉ để học văn phong:\n"
                      + as_data("tuan_truoc", json.dumps(sample, ensure_ascii=False, indent=1)))
@@ -206,19 +202,22 @@ def run(week: str, llm) -> dict:
     if verification["evidence_id"] != store.fingerprint(evidence):
         raise store.MissingFile("Bằng chứng đã đổi sau lần kiểm chứng gần nhất. Chạy trước: "
                                 + store.MADE_BY["verification"].format(week))
-    fields, priorities = store.fields_and_priorities(week)
+    fields = store.fields(week)
     docs = {f"{c['id']}:{d['doc_id']}": d for c in evidence["candidates"] for d in c["docs"]}
     candidates = [c for c in verification["candidates"] if c["confidence"] != "thap"]
     claims = {claim["id"]: claim for c in candidates for claim in c["claims"] if claim["label"] in USABLE_LABELS}
     warnings = []
     if not verification["complete"]:
         warnings.append("Bước verify dừng giữa chừng nên tuần này chưa kiểm chứng hết ứng viên.")
-    result = {"draft": None, "stories": [], "rejected": [], "warnings": warnings}
+    by_id = {it["id"]: it for it in raw["items"]}
+    events = {c["id"]: c["item_ids"] for c in candidates}
+    heat = {c: build_issue.source_count([by_id[i] for i in ids if i in by_id]) for c, ids in events.items()}
+    result = {"draft": None, "stories": [], "sources": [], "rejected": [], "warnings": warnings}
     if not claims:
         warnings.append("Không có khẳng định nào đủ tin cậy để viết bản nháp.")
         return result
 
-    system, prompt = load_prompt("summarize"), _prompt(week, candidates, claims, docs, fields, priorities)
+    system, prompt = load_prompt("summarize"), _prompt(week, candidates, claims, docs, fields, heat)
 
     def write(name: str, text: str) -> list[dict]:
         return llm.ask(name, system, text, SCHEMA, effort="high", max_tokens=64000)["stories"]
@@ -236,7 +235,7 @@ def run(week: str, llm) -> dict:
                 raise
             warnings.append(f"{exc} Bản nháp được viết lại mà không có các tin an ninh mạng sau, người biên tập cần tự viết: "
                             + "; ".join(c["event"] for c in left_out) + ".")
-            prompt = _prompt(week, candidates, claims, docs, fields, priorities)
+            prompt = _prompt(week, candidates, claims, docs, fields, heat)
             stories = write("summarize-safe", prompt)
     except STOP_THE_RUN:
         raise
@@ -245,7 +244,7 @@ def run(week: str, llm) -> dict:
         return result
 
     def problems_of(story: dict) -> list[str]:
-        return check_story(story, claims, docs, fields, priorities)
+        return check_story(story, claims, docs, fields)
 
     problems = [problems_of(story) for story in stories]  # lỗi làm tin bị loại
     too_long = [length_problems(story) for story in stories]  # lỗi chỉ cần viết gọn lại
@@ -266,8 +265,12 @@ def run(week: str, llm) -> dict:
                     continue  # bản viết gọn lại làm hỏng nội dung: giữ bản dài cho người duyệt tự cắt
                 stories[n], problems[n], too_long[n] = story, found, length_problems(story)
 
-    good = [story for story, found in zip(stories, problems) if not found]
-    result["stories"] = good
+    def sources_of(story: dict) -> int:
+        return source_count(story, claims, docs, events, by_id)
+
+    # Tin nhiều nguồn đưa nhất lên đầu và là tin chính. Bằng số nguồn thì giữ thứ tự Claude viết.
+    good = sorted((story for story, found in zip(stories, problems) if not found), key=lambda story: -sources_of(story))
+    result["stories"], result["sources"] = good, [sources_of(story) for story in good]
     result["rejected"] = [{"story": story, "problems": found} for story, found in zip(stories, problems) if found]
     warnings += [f"Tin \"{story['title'].strip()}\" còn dài quá mức, người duyệt cần cắt bớt. {' '.join(long)}"
                  for story, found, long in zip(stories, problems, too_long) if long and not found]
@@ -276,10 +279,7 @@ def run(week: str, llm) -> dict:
         return result
     if len(good) < MIN_STORIES:
         warnings.append(f"Bản nháp chỉ có {len(good)} tin, ít hơn mức {MIN_STORIES} tin mong muốn.")
-    if sum(story["lead"] for story in good) != 1:
-        chosen = good[_lead_position(good)]
-        warnings.append(f"Máy tự chọn tin chính là \"{chosen['title']}\" vì bản viết không có đúng một tin chính. Hãy xem lại.")
-    draft = to_editorial(good, claims, docs, fields, priorities)
+    draft = to_editorial(good, claims, docs, fields, events)
     try:
         build_issue.build_issue(raw, draft)
         result["draft"] = draft
