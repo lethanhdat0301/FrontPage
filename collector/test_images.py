@@ -53,6 +53,23 @@ class FindImageTest(unittest.TestCase):
             html = page(f'<meta property="og:image" content="{url}">')
             self.assertIsNone(images.find_image(html, PAGE), url)
 
+    def test_words_that_only_contain_logo_or_default_are_still_photos(self):
+        for url in ("https://cdn.example/analogous-chip.jpg", "https://i.ytimg.com/vi/abc/maxresdefault.jpg",
+                    "https://cdn.example/blanket-ban.jpg"):
+            html = page(f'<meta property="og:image" content="{url}">')
+            self.assertEqual(images.find_image(html, PAGE), url, url)
+
+    def test_a_rejected_og_image_falls_back_to_the_twitter_image(self):
+        html = page('<meta property="og:image" content="https://cdn.example/site-logo.png">',
+                    '<meta name="twitter:image" content="https://cdn.example/bai.jpg">')
+        self.assertEqual(images.find_image(html, PAGE), "https://cdn.example/bai.jpg")
+
+    def test_http_image_on_an_explicit_port_cannot_be_upgraded_so_it_is_rejected(self):
+        html = page('<meta property="og:image" content="http://cdn.example:8080/a.jpg">')
+        self.assertIsNone(images.find_image(html, PAGE))
+        html = page('<meta property="og:image" content="https://cdn.example:8443/a.jpg">')
+        self.assertEqual(images.find_image(html, PAGE), "https://cdn.example:8443/a.jpg")
+
     def test_small_declared_width_is_rejected(self):
         html = page('<meta property="og:image" content="https://cdn.example/a.jpg">',
                     '<meta property="og:image:width" content="200">')
@@ -129,6 +146,11 @@ class CollectImagesTest(unittest.TestCase):
             return page('<meta property="og:image" content="https://b.example/anh.jpg">')
         issue = {"stories": [story(1, ("Báo A", "https://a.example/1"), ("Báo B", "https://b.example/1"))]}
         self.assertEqual(collect(issue, download=download)["1"]["source"], "Báo B")
+
+    def test_a_link_that_is_not_a_valid_address_is_skipped(self):
+        pages = {"https://b.example/1": page('<meta property="og:image" content="https://b.example/anh.jpg">')}
+        issue = {"stories": [story(1, ("Hỏng", "http://[bad/x"), ("Báo B", "https://b.example/1"))]}
+        self.assertEqual(collect(issue, download=pages.__getitem__)["1"]["source"], "Báo B")
 
     def test_links_into_a_private_network_are_never_opened(self):
         opened = []

@@ -170,10 +170,30 @@ class BuildIssueTest(unittest.TestCase):
         self.assertFalse(any("image" in s for s in plain["stories"]))
 
     def test_image_that_is_not_an_https_link_with_a_source_is_left_out(self):
-        for bad in ({"url": "http://cdn.example/a.jpg", "source": "Báo B"}, {"url": "javascript:alert(1)", "source": "Báo B"},
-                    {"url": "https://cdn.example/a.jpg"}, "https://cdn.example/a.jpg", None):
+        page = "https://example.com/b2"
+        for bad in ({"url": "http://cdn.example/a.jpg", "source": "Báo B", "page": page},
+                    {"url": "javascript:alert(1)", "source": "Báo B", "page": page},
+                    {"url": "https://cdn.example/a.jpg", "page": page}, "https://cdn.example/a.jpg", None):
             issue = build_issue.build_issue(RAW, EDITORIAL, {"2": bad})
             self.assertFalse(any("image" in s for s in issue["stories"]), bad)
+
+    def test_image_taken_from_an_article_the_story_no_longer_links_to_is_left_out(self):
+        # Người biên tập đổi items sau khi đã lấy ảnh: ảnh cũ là của sự kiện khác, không được gắn vào tin.
+        stale = {"2": {"url": "https://cdn.example/smb.jpg", "source": "Báo A", "page": "https://example.com/a1"}}
+        issue = build_issue.build_issue(RAW, EDITORIAL, stale)
+        self.assertFalse(any("image" in s for s in issue["stories"]))
+        no_page = {"2": {"url": "https://cdn.example/x.jpg", "source": "Báo B"}}
+        self.assertFalse(any("image" in s for s in build_issue.build_issue(RAW, EDITORIAL, no_page)["stories"]))
+
+    def test_images_in_an_unexpected_shape_do_not_break_the_build(self):
+        plain = build_issue.build_issue(RAW, EDITORIAL)
+        for odd in ([], ["x"], "abc", 7):
+            self.assertEqual(build_issue.build_issue(RAW, EDITORIAL, odd), plain, odd)
+
+    def test_image_written_by_hand_in_the_editorial_never_reaches_the_page(self):
+        editorial = copy.deepcopy(EDITORIAL)
+        editorial["stories"][1]["image"] = {"url": "javascript:alert(1)", "source": "Ai đó"}
+        self.assertFalse(any("image" in s for s in build_issue.build_issue(RAW, editorial)["stories"]))
 
     def test_duplicate_id_is_rejected(self):
         self.assert_rejected(lambda e: e["stories"][1].update(id=1), "id phải là số nguyên và không trùng")
@@ -194,6 +214,27 @@ class BuildIssueTest(unittest.TestCase):
             build_issue.build_issue(RAW, editorial)
         self.assertIn("thiếu what", str(caught.exception))
         self.assertIn("khong-co", str(caught.exception))
+
+
+class ImagesFileTest(unittest.TestCase):
+    def load(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "week.json"
+            if text is not None:
+                path.write_text(text, encoding="utf-8")
+            return build_issue.load_images(path)
+
+    def test_no_file_means_no_images(self):
+        self.assertIsNone(self.load(None))
+
+    def test_reads_the_images_of_a_file_written_by_images_py(self):
+        found = {"2": {"url": "https://cdn.example/a.jpg", "source": "Báo B", "page": "https://example.com/b2"}}
+        self.assertEqual(self.load(json.dumps({"week": "2026-W52", "images": found})), found)
+
+    def test_a_file_in_the_wrong_shape_is_reported_not_a_crash(self):
+        for text in ("[]", '{"images": ["x"]}', '{"images": "abc"}', "{}", "không phải json"):
+            with self.assertRaises(build_issue.IssueError, msg=text):
+                self.load(text)
 
 
 class WriteTest(unittest.TestCase):

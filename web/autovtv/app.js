@@ -11,13 +11,14 @@
   const root = document.documentElement;
 
   if (!D || !D.issue || !D.overview || !Array.isArray(D.stories) || !D.stories.length) {
-    app.innerHTML = '<p class="empty">Chưa có số bản tin của tuần. Chạy <code>python collector/build_issue.py build</code> rồi tải lại trang, hoặc <a href="?ky=mau">xem kỳ mẫu CES</a>.</p>';
+    app.innerHTML = '<p class="empty">Chưa có số bản tin của tuần. Chạy <code>python collector/build_issue.py build</code> rồi tải lại trang, hoặc <a href="index.html?ky=mau">xem kỳ mẫu CES</a>.</p>';
     return;
   }
 
   const MODES = ['A', 'B', 'C'];
   const stories = D.stories;
   const many = stories.length > 4; // nhiều hơn bốn tin thì hàng đợi cuộn, không chia đều bốn ô như kỳ mẫu
+  const weekly = Array.isArray(D.chapters) && D.chapters.length > 0; // tin của tuần, không phải kỳ mẫu
   const speech = window.speechSynthesis;
   const $ = (selector) => app.querySelector(selector);
 
@@ -63,7 +64,7 @@
   const lineStart = (i, line) => lengths[i].slice(0, line).reduce((a, b) => a + b, 0);
 
   /* Mẫu C chia bản tin thành các nút. Kỳ mẫu: mỗi tin một nút. Tin của tuần: mỗi lĩnh vực một nút. */
-  const chapterList = Array.isArray(D.chapters) && D.chapters.length
+  const chapterList = weekly
     ? D.chapters
     : stories.map((s, i) => ({ label: s.chip, to: i + 1, stories: [i + 1] }));
 
@@ -104,12 +105,14 @@
     if (Number.isInteger(story.image)) return `<span class="art p${story.image}">${len}</span>`;
     const url = photo(story);
     const img = url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
-    const count = story.sources ? `<b>${esc(story.sources)}</b>nguồn` : esc(story.topic || '');
+    const count = story.sources ? `<b>${esc(story.sources)}</b> nguồn` : esc(story.topic || '');
     return `<span class="art tile"${url ? ` title="Ảnh: ${esc(story.image.source)}"` : ''}><span class="tile-text">${count}</span>${img}${len}</span>`;
   }
   /* Ảnh lỗi hoặc bị trang báo thay bằng ảnh tí hon: gỡ ảnh, nhớ lại để lần dựng sau không tải nữa. */
   function dropImage(img) {
     broken.add(img.getAttribute('src'));
+    const tile = img.closest('.art');
+    if (tile) tile.removeAttribute('title'); // ô chữ không còn ảnh thì không ghi nguồn ảnh
     (img.closest('figure') || img).remove();
   }
   const imageFailed = (e) => { if (e.target instanceof HTMLImageElement) dropImage(e.target); };
@@ -134,7 +137,7 @@
   function stageText() {
     if (S.index) {
       const s = stories[S.index - 1];
-      return { kicker: s.topic, lines: [s.chip], long: many };
+      return { kicker: s.topic, lines: [s.chip], long: weekly };
     }
     return S.mode === 'B'
       ? { kicker: D.issue.dateStage, lines: D.overview.wideTitle }
@@ -195,7 +198,7 @@
     return `<div class="chapters wrap" style="--cols: ${Math.min(chapterList.length, 6)}">${chapterList.map((c, i) => {
       const on = c.stories.includes(S.index);
       const length = clock(c.stories.reduce((sum, track) => sum + total(track), 0));
-      return `<button class="chapter${on ? ' selected' : ''}" data-act="pick" data-arg="${c.to}" data-k="chapter-${i + 1}"${on ? ' aria-current="true"' : ''}><b>${two(i + 1)}</b><small>${D.chapters ? `${c.stories.length} tin · ` : ''}${length}</small><strong>${esc(c.label)}</strong></button>`;
+      return `<button class="chapter${on ? ' selected' : ''}" data-act="pick" data-arg="${c.to}" data-k="chapter-${i + 1}"${on ? ' aria-current="true"' : ''}><b>${two(i + 1)}</b><small>${weekly ? `${c.stories.length} tin · ` : ''}${length}</small><strong>${esc(c.label)}</strong></button>`;
     }).join('')}</div>`;
   }
 
@@ -226,7 +229,7 @@
       + (S.mode === 'C' ? chapters() : '')
       + feed()
       + `<footer class="wrap"><b>QACI · FPT<span class="sep">/</span>AutoVTV</b>${esc(D.issue.note)}${
-        D.issue.other ? ` <a href="${esc(D.issue.other.href)}">${esc(D.issue.other.label)}</a>` : ''}</footer></main>`;
+        D.issue.other ? ` <a href="${esc(D.issue.other.href)}#${S.mode}">${esc(D.issue.other.label)}</a>` : ''}</footer></main>`;
     paint();
     keepClipInView(swiped);
     if (key) {

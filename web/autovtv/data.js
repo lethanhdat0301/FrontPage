@@ -7,7 +7,7 @@ window.AUTOVTV_SAMPLE = {
     dateStage: 'Thứ Hai / 19.01.2026',
     event: 'CES 2026',
     note: 'Kỳ mẫu 19/01/2026. Hình minh họa AI, trình phát mô phỏng. Giọng đọc phụ thuộc thiết bị. Chọn một tin để xem nguồn.',
-    other: { href: './', label: 'Xem tin tuần này' }
+    other: { href: 'index.html', label: 'Xem tin tuần này' }
   },
 
   /* Phần mở đầu bản tin, phát trước bốn tin. */

@@ -176,9 +176,14 @@ body.B .modes .on, body.B .primary { background: #0066b3; }
 .tile-text b { font-size: 22cqw; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
 .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
+/* Hàng đợi cuộn sẽ cắt viền nằm ngoài ảnh của tin đang phát, nên viền vẽ vào trong. */
+.many .clip.selected .art { outline-offset: -3px; }
+
 /* Nhiều hơn bốn tin: hàng đợi cuộn. Mẫu A cuộn dọc trong chiều cao của khung phát, mẫu B vuốt ngang. */
 @media (min-width: 981px) {
   body.A.many .queue { contain: size; }
+  /* Mỗi hàng cao cố định: tên lĩnh vực một dòng, tiêu đề tối đa hai dòng. */
+  body.A.many .clip > span:last-child { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
   body.A.many .clips { grid-template-rows: none; grid-auto-rows: 25%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 6px; }
   body.B.many .clips { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 60px) / 4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-bottom: 10px; }
   body.B.many .clip { scroll-snap-align: start; }

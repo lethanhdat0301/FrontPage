@@ -10,7 +10,9 @@
     return;
   }
 
-  const ABBREVIATION = /(?:^|\s)(?:TP|Tp|TS|PGS|GS|ThS|Mr|Mrs|Ms|Dr|St|No|vs|U\.S|U\.K)\.$/;
+  /* Dấu chấm không kết thúc câu: sau chữ viết tắt quen thuộc, sau một chữ cái hoa đứng riêng (Donald J. Trump),
+     và sau cụm chữ có chấm ở giữa (PGS.TS., U.S., A.I.). Số có chấm như 3.000 không thuộc nhóm này. */
+  const ABBREVIATION = /(?:^|[\s("“‘])(?:(?:TP|Tp|TS|PGS|GS|ThS|BS|Mr|Mrs|Ms|Dr|Prof|St|No|vs|Inc|Corp|Ltd|Co|Jr|Sr)|\p{Lu}|(?:\p{L}+\.)+\p{L}+)\.$/u;
 
   /* Tách đoạn văn thành câu để đọc và hiện phụ đề từng câu. Dấu chấm trong số (3.000) và sau chữ viết tắt không ngắt câu. */
   function sentences(text) {
@@ -77,7 +79,7 @@
         dateStage: day[0] ? `${weekday} / ${day[1]}.${day[2]}.${day[3]}` : issue.week,
         event: capital(weekName),
         note: `${issue.sources}, cập nhật ${issue.updated}. Tin xếp theo số nguồn cùng đưa. Ảnh lấy từ bài gốc và ghi nguồn trong từng tin. Trình phát mô phỏng, giọng đọc phụ thuộc thiết bị.`,
-        other: { href: '?ky=mau', label: 'Xem kỳ mẫu CES' }
+        other: { href: 'index.html?ky=mau', label: 'Xem kỳ mẫu CES' }
       },
       overview: {
         title: `${stories.length} tin công\u00a0nghệ ${weekName.replace(' ', '\u00a0')}`,

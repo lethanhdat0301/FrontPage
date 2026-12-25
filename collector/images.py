@@ -32,8 +32,9 @@ import fetch  # noqa: E402  - bộ tải trang bài báo của các agent: chỉ
 TRIES = 4              # số bài gốc tối đa mở cho một tin
 MIN_WIDTH = 300        # ảnh khai bề rộng nhỏ hơn mức này thường là logo
 IMAGE_KEYS = ("og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src")
-# Ảnh chung của cả trang báo chứ không phải ảnh của bài
-NOT_A_PHOTO = re.compile(r"logo|favicon|placeholder|default|no[-_]?image|blank|sprite", re.IGNORECASE)
+# Ảnh chung của cả trang báo chứ không phải ảnh của bài. Chỉ khớp nguyên từ trong tên file:
+# "site-logo.png" bị bỏ, còn "analogous-chip.jpg" hay "maxresdefault.jpg" vẫn là ảnh bài.
+NOT_A_PHOTO = re.compile(r"(?:^|[-_.])(?:logo|favicon|placeholder|default|no[-_]?image|blank|sprite)(?:[-_.]|$)", re.IGNORECASE)
 NOT_A_PHOTO_TYPE = (".svg", ".ico", ".gif")
 
 
@@ -70,18 +71,33 @@ def find_image(html: str, page_url: str) -> str | None:
     except Exception:  # HTML hỏng: coi như không có ảnh
         return None
     meta = parser.meta
-    raw = next((meta[k] for k in IMAGE_KEYS if meta.get(k)), "")
+    width = meta.get("og:image:width", "")
+    og_too_small = width.isdigit() and int(width) < MIN_WIDTH
+    for key in IMAGE_KEYS:  # ảnh og không dùng được thì thử ảnh twitter của cùng trang
+        if og_too_small and key.startswith("og:"):
+            continue
+        url = _photo_url(meta.get(key, ""), page_url)
+        if url:
+            return url
+    return None
+
+
+def _photo_url(raw: str, page_url: str) -> str | None:
+    """Đổi giá trị của một thẻ ảnh thành đường dẫn https, hoặc None nếu đó không phải ảnh bài dùng được."""
     if not raw:
         return None
-    url = urljoin(page_url, raw)
-    parts = urlsplit(url)
+    try:
+        url = urljoin(page_url, raw)
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:  # địa chỉ viết sai
+        return None
     if parts.scheme not in ("http", "https") or not parts.netloc:
         return None
+    if parts.scheme == "http" and port is not None:
+        return None  # trang web chỉ tải ảnh https, mà cổng http ghi rõ thì không đổi sang https được
     path = parts.path.lower()
     if path.endswith(NOT_A_PHOTO_TYPE) or NOT_A_PHOTO.search(path.rsplit("/", 1)[-1]):
-        return None
-    width = meta.get("og:image:width", "")
-    if width.isdigit() and int(width) < MIN_WIDTH:
         return None
     return "https://" + url.split("://", 1)[1]
 
@@ -108,12 +124,12 @@ def collect_images(issue: dict, download=fetch.download, is_public=fetch.is_publ
             page = link.get("url") or ""
             if opened >= tries:
                 break
-            if urlsplit(page).scheme not in ("http", "https") or _host_in(page, unreadable or []) or not is_public(page):
-                continue
-            opened += 1
             try:
+                if urlsplit(page).scheme not in ("http", "https") or _host_in(page, unreadable or []) or not is_public(page):
+                    continue
+                opened += 1
                 image = find_image(download(page), page)
-            except Exception:  # noqa: BLE001 - một trang lỗi không được làm dừng cả lượt lấy ảnh
+            except Exception:  # noqa: BLE001 - một link hỏng hay một trang lỗi không được làm dừng cả lượt lấy ảnh
                 continue
             if image and image not in used:
                 used.add(image)
