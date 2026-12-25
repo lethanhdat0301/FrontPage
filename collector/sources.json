@@ -28,5 +28,11 @@
   {"name": "PRX Quantum", "group": "Quantum", "org": "Hội Vật lý Mỹ (APS)", "rank": "A", "type": "feed", "url": "https://feeds.aps.org/rss/recent/prxquantum.xml"},
   {"name": "Quantum Journal", "group": "Quantum", "org": "Tạp chí phi lợi nhuận do giới nghiên cứu điều hành", "rank": "A", "type": "feed", "url": "https://quantum-journal.org/feed/"},
   {"name": "arXiv quant-ph", "group": "Quantum", "org": "Đại học Cornell vận hành", "rank": "D", "type": "feed", "url": "https://rss.arxiv.org/rss/quant-ph", "skip_announce_types": ["replace", "replace-cross"]},
-  {"name": "arXiv cs.RO", "group": "Robot", "org": "Đại học Cornell vận hành", "rank": "D", "type": "feed", "url": "https://rss.arxiv.org/rss/cs.RO", "skip_announce_types": ["replace", "replace-cross"]}
+  {"name": "arXiv cs.RO", "group": "Robot", "org": "Đại học Cornell vận hành", "rank": "D", "type": "feed", "url": "https://rss.arxiv.org/rss/cs.RO", "skip_announce_types": ["replace", "replace-cross"]},
+
+  {"name": "Microsoft Blog", "group": "Hạ tầng và Cloud", "org": "Microsoft", "rank": "D", "type": "feed", "url": "https://blogs.microsoft.com/feed/"},
+  {"name": "AWS What's New", "group": "Hạ tầng và Cloud", "org": "Amazon Web Services (Amazon)", "rank": "D", "type": "feed", "url": "https://aws.amazon.com/about-aws/whats-new/recent/feed/"},
+  {"name": "Google Cloud Blog", "group": "Hạ tầng và Cloud", "org": "Google (Alphabet)", "rank": "D", "type": "feed", "url": "https://cloudblog.withgoogle.com/rss/"},
+  {"name": "NVIDIA Blog", "group": "Hạ tầng và Cloud", "org": "NVIDIA", "rank": "D", "type": "feed", "url": "https://blogs.nvidia.com/feed/"},
+  {"name": "Cisco Blogs", "group": "Hạ tầng và Cloud", "org": "Cisco", "rank": "D", "type": "feed", "url": "https://blogs.cisco.com/feed"}
 ]
