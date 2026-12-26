@@ -53,10 +53,6 @@ def shown(line):
     return BRACE.sub(r"\1", line)
 
 
-def spoken(line):
-    return BRACE.sub(r"\2", line)
-
-
 def _words(text):
     words = (re.sub(r"[^\w]", "", unicodedata.normalize("NFC", w).lower()) for w in text.split())
     return [w for w in words if w]
@@ -65,7 +61,7 @@ def _words(text):
 def _find(line, value):
     """Cách con số `value` được viết trong câu: "6 tháng" có thể là "sáu tháng". Không có thì trả về None."""
     first, _, rest = value.partition(" ")
-    forms = [value] + ([f"{DIGITS[int(first)]} {rest}"] if rest and first in "123456789" else [])
+    forms = [value] + ([f"{DIGITS[int(first)]} {rest}"] if rest and re.fullmatch("[1-9]", first) else [])
     return next((form for form in forms if _contains(line, form)), None)
 
 
@@ -129,8 +125,3 @@ def build(page, parts, settings, images):
     return {"tieu_de": settings["title"], "phu_de": "", "giong": settings["voice"], "cao_do": settings["pitch"],
             "nguoi": {"ao": settings["shirt"], "toc": settings["hair"]}, "hien_phu_de": settings["captions"],
             "nhac": settings["music"], "nghe_lai": settings["listen"], "ket": 1.8, "canh": scenes}
-
-
-def plain_text(parts, words):
-    """Lời đọc cho video HeyGen: chữ thường, mỗi phần một đoạn, tên riêng thay bằng cách đọc."""
-    return "\n\n".join(" ".join(spoken(pronounce(line, words)) for line in part["lines"]) for part in parts)

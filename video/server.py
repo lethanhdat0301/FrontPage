@@ -5,8 +5,6 @@
 Phục vụ thư mục web/ như `python -m http.server`, thêm các địa chỉ /api/video/... cho trang tạo video.
 """
 import argparse
-import hashlib
-import io
 import json
 import os
 import re
@@ -17,30 +15,18 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from PIL import Image
-
 import jobs
 import kich_ban
 
 ROOT = Path(__file__).resolve().parent
-MAX_JSON, MAX_PHOTO = 1_000_000, 25_000_000
-PHOTO_TYPES = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
+MAX_JSON = 1_000_000
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
-STEPS = {"mc": ("giong", "xem", "video"), "heygen": ("giong", "thu", "video")}
-VOICES = [  # tên, giới tính, miền, kiểu đọc (python video/heygen/main.py --voices)
-    ("Mai Anh", "nữ", "Bắc", "tin tức"), ("Thùy Dung", "nữ", "Nam", "tin tức"),
-    ("Minh Đức", "nam", "Bắc", "tin tức"), ("Minh Triết", "nam", "Nam", "tin tức"),
-    ("Trúc Ly", "nữ", "Bắc", "tự nhiên"), ("Ngọc Huyền", "nữ", "Bắc", "tự nhiên"),
-    ("Đoan Trang", "nữ", "Bắc", "tự nhiên"), ("Ngọc Trân", "nữ", "Trung", "tự nhiên"),
-    ("Ngọc Linh", "nữ", "Bắc", "kể chuyện"), ("Thục Đoan", "nữ", "Nam", "kể chuyện"),
-    ("Quỳnh Anh", "nữ", "Bắc", "đọc truyện"), ("Mỹ Duyên", "nữ", "Nam", "đọc truyện"),
-    ("Kim Thanh", "nữ", "Nam", "đọc truyện"), ("Hải Đăng", "nam", "Bắc", "tự nhiên"),
-    ("Phạm Tuyên", "nam", "Bắc", "tự nhiên"), ("Xuân Vĩnh", "nam", "Bắc", "tự nhiên"),
-    ("Quốc Tuấn", "nam", "Bắc", "tự nhiên"), ("Adam bựa", "nam", "Bắc", "tự nhiên"),
-    ("Quang Sơn", "nam", "Trung", "tự nhiên"), ("Adam", "nam", "Nam", "tự nhiên"),
-    ("Thiện Minh", "nam", "Bắc", "kể chuyện"), ("Thanh Bình", "nam", "Bắc", "kể chuyện"),
-    ("Thiền Tâm Đức", "nam", "Bắc", "kể chuyện"), ("Thái Sơn", "nam", "Nam", "kể chuyện"),
-    ("Đức Trí", "nam", "Nam", "đọc truyện")]
+STEPS = ("giong", "xem", "video")
+VOICES = [  # giọng nữ của VieNeu, vì MC là nữ: tên, miền, kiểu đọc
+    ("Mai Anh", "Bắc", "tin tức"), ("Thùy Dung", "Nam", "tin tức"), ("Trúc Ly", "Bắc", "tự nhiên"),
+    ("Ngọc Huyền", "Bắc", "tự nhiên"), ("Đoan Trang", "Bắc", "tự nhiên"), ("Ngọc Trân", "Trung", "tự nhiên"),
+    ("Ngọc Linh", "Bắc", "kể chuyện"), ("Thục Đoan", "Nam", "kể chuyện"), ("Quỳnh Anh", "Bắc", "đọc truyện"),
+    ("Mỹ Duyên", "Nam", "đọc truyện"), ("Kim Thanh", "Nam", "đọc truyện")]
 current, start_lock = None, threading.Lock()
 
 
@@ -48,28 +34,8 @@ class BadRequest(ValueError):
     pass
 
 
-def env_file(name):
-    path, values = ROOT / name, {}
-    for line in path.read_text("utf-8-sig").splitlines() if path.is_file() else ():
-        key, equals, value = line.partition("=")
-        if equals and not line.lstrip().startswith("#"):
-            values[key.strip()] = value.strip().strip("\"'")
-    return values
-
-
-def has_key(name):
-    return bool(os.environ.get(name) or env_file(".env").get(name))
-
-
-def photos():
-    if not jobs.INPUT.is_dir():
-        return []
-    found = [p for p in jobs.INPUT.iterdir() if p.suffix in PHOTO_TYPES.values()]
-    return [p.name for p in sorted(found, key=lambda p: -p.stat().st_mtime)]
-
-
 def missing_tools():
-    """Thứ còn thiếu để dựng video MC hoạt hình."""
+    """Thứ còn thiếu để vẽ hình."""
     missing = []
     if not shutil.which("node"):
         missing.append("Node.js")
@@ -80,11 +46,9 @@ def missing_tools():
 
 def state():
     return {"week": kich_ban.load_issue(jobs.ISSUE)["issue"]["week"],
-            "voices": [dict(zip(("name", "gender", "region", "style"), v)) for v in VOICES],
+            "voices": [dict(zip(("name", "region", "style"), v)) for v in VOICES],
             "words": json.loads((ROOT / "phat-am.json").read_text("utf-8")),
-            "missing": missing_tools(), "keys": {"heygen": has_key("HEYGEN_API_KEY"),
-                                                 "elevenlabs": has_key("ELEVENLABS_API_KEY")},
-            "prompt": env_file("config.env").get("PROMPT", ""), "photos": photos(),
+            "missing": missing_tools(),
             "job": current.view() if current else None, "videos": jobs.finished()}
 
 
@@ -141,44 +105,24 @@ def read_parts(data, page):
 
 
 def make_job(data):
-    engine = choice(data, "engine", tuple(STEPS))
-    step = choice(data, "step", STEPS[engine])
+    step = choice(data, "step", STEPS)
     page = kich_ban.load_issue(jobs.ISSUE)
     if data.get("week") != page["issue"]["week"]:
         raise BadRequest("Đã có số bản tin mới. Tải lại trang rồi chọn tin lại.")
     parts, given = read_parts(data, page), data.get("settings")
     if not isinstance(given, dict):
         raise BadRequest("Thiếu thiết lập.")
-    settings = {"title": text(given, "title", 90), "words": read_words(given)}
-    if engine == "mc":
-        if step != "giong" and missing_tools():
-            raise BadRequest("Máy còn thiếu: " + ", ".join(missing_tools()) + ".")
-        settings |= {"voice": choice(given, "voice", [v[0] for v in VOICES if v[1] == "nữ"]),
-                     "pitch": number(given, "pitch", 0.9, 1.2), "music": number(given, "music", 0, 2),
-                     "shirt": choice(given, "shirt", ("xanh", "do", "xanh-la", "tim", "trang", "den")),
-                     "hair": choice(given, "hair", ("nau", "den", "hat-de")),
-                     "captions": choice(given, "captions", (True, False)),
-                     "images": choice(given, "images", (True, False)),
-                     "listen": choice(given, "listen", (True, False))}
-        return jobs.presenter_job(page, parts, settings, step, bool(data.get("renew")))
-    settings |= {"voice": choice(given, "voice", [v[0] for v in VOICES]),
-                 "tts": choice(given, "tts", ("vieneu", "elevenlabs")),
-                 "model": choice(given, "model", ("heygen-avatar-6", "heygen-avatar-6-turbo")),
-                 "resolution": choice(given, "resolution", ("1080p", "2k")),
-                 "prompt": text(given, "prompt", 1200), "max_cost": number(given, "max_cost", 0.5, 200)}
-    if not settings["prompt"]:
-        raise BadRequest("Mô tả cử chỉ đang trống.")
-    if settings["tts"] == "elevenlabs" and not has_key("ELEVENLABS_API_KEY"):
-        raise BadRequest("Chưa có ELEVENLABS_API_KEY trong video/.env.")
-    settings["photo"] = given.get("photo") if given.get("photo") in photos() else ""
-    if step != "giong":
-        if not has_key("HEYGEN_API_KEY"):
-            raise BadRequest("Chưa có HEYGEN_API_KEY trong video/.env.")
-        if not settings["photo"]:
-            raise BadRequest("Chọn một ảnh chân dung.")
-        if data.get("agreed") is not True:
-            raise BadRequest("Cần xác nhận người trong ảnh đã đồng ý và bạn chấp nhận chi phí HeyGen.")
-    return jobs.portrait_job(page, parts, settings, step)
+    if step != "giong" and missing_tools():
+        raise BadRequest("Máy còn thiếu: " + ", ".join(missing_tools()) + ".")
+    settings = {"title": text(given, "title", 90), "words": read_words(given),
+                "voice": choice(given, "voice", [v[0] for v in VOICES]),
+                "pitch": number(given, "pitch", 0.9, 1.2), "music": number(given, "music", 0, 2),
+                "shirt": choice(given, "shirt", ("xanh", "do", "xanh-la", "tim", "trang", "den")),
+                "hair": choice(given, "hair", ("nau", "den", "hat-de")),
+                "captions": choice(given, "captions", (True, False)),
+                "images": choice(given, "images", (True, False)),
+                "listen": choice(given, "listen", (True, False))}
+    return jobs.make(page, parts, settings, step, bool(data.get("renew")))
 
 
 def start(data):
@@ -189,22 +133,6 @@ def start(data):
         current = make_job(data)
         current.thread.start()
     return current.view()
-
-
-def save_photo(data):
-    try:
-        image = Image.open(io.BytesIO(data))
-        image.load()
-    except (OSError, Image.DecompressionBombError) as error:
-        raise BadRequest("Không đọc được ảnh này.") from error
-    if image.format not in PHOTO_TYPES:
-        raise BadRequest("Chỉ nhận ảnh JPG, PNG hoặc WEBP.")
-    if min(image.size) < 480:
-        raise BadRequest(f"Ảnh quá nhỏ ({image.width}x{image.height}), cạnh ngắn cần từ 480 điểm ảnh.")
-    jobs.INPUT.mkdir(exist_ok=True)
-    name = hashlib.sha256(data).hexdigest()[:12] + PHOTO_TYPES[image.format]
-    (jobs.INPUT / name).write_bytes(data)
-    return {"name": name, "photos": photos()}
 
 
 # --- HTTP ---------------------------------------------------------------------
@@ -253,8 +181,6 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(state())
         if route == ["job"]:
             return self.reply({"job": current.view() if current else None})
-        if len(route) == 2 and route[0] == "photo" and route[1] in photos():
-            return self.send_media(jobs.INPUT / route[1])
         if len(route) == 3 and route[0] == "file" and NAME.fullmatch(route[1]):
             target = jobs.file_path(route[1], route[2])
             if target and target.is_file():
@@ -266,8 +192,6 @@ class Handler(SimpleHTTPRequestHandler):
             if not self.local():
                 return self.reply({"error": "Chỉ dùng được trên chính máy này."}, 403)
             kind, path = self.headers.get_content_type(), urlsplit(self.path).path
-            if path == "/api/video/photo" and kind.startswith("image/"):
-                return self.reply(save_photo(self.body(MAX_PHOTO)))
             if kind != "application/json":
                 return self.reply({"error": "Yêu cầu không hợp lệ."}, 415)
             data = json.loads(self.body(MAX_JSON) or b"{}")
@@ -281,7 +205,7 @@ class Handler(SimpleHTTPRequestHandler):
                     current.thread.join(10)
                 return self.reply({"job": current.view() if current else None})
             self.reply({"error": "Không có địa chỉ này."}, 404)
-        except ValueError as error:   # gồm BadRequest, JobError, ScriptError và JSON hỏng
+        except ValueError as error:   # gồm BadRequest, ScriptError và JSON hỏng
             self.reply({"error": str(error)}, 400)
 
     def send_media(self, path):

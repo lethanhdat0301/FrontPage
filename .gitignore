@@ -12,9 +12,8 @@ data/llm-cache/
 # Bản nháp cũ được giữ lại khi chạy lại bước tổng hợp
 data/editorial/week-*.draft.*-*.json
 
-# Phần tạo video: khóa API, ảnh người thật, file sinh ra và thư viện
+# Phần tạo video: khóa API, file sinh ra và thư viện
 .env
-video/input/
 video/output/
 video/work/
 video/.venv/

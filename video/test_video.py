@@ -1,6 +1,5 @@
 """Test phần tạo video, không cần mạng, không tạo giọng: video/.venv/Scripts/python -m unittest discover video"""
 import http.client
-import io
 import json
 import sys
 import tempfile
@@ -9,8 +8,6 @@ import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
-
-from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jobs
@@ -24,12 +21,10 @@ PAGE = {"issue": {"week": "2026-W52", "meeting": "Giao ban thứ hai, 28/12/2026
             {"id": 2, "field": 0, "short": "Tác nhân", "title": "Tác nhân AI", "sources": 7}]}
 MC = {"title": "Bản tin", "words": {"AI": "ây ai"}, "voice": "Mai Anh", "pitch": 1.06, "music": 1, "shirt": "xanh",
       "hair": "nau", "captions": True, "images": True, "listen": True}
-HEYGEN = {"title": "Bản tin", "words": {}, "voice": "Minh Đức", "tts": "vieneu", "model": "heygen-avatar-6",
-          "resolution": "1080p", "prompt": "calm", "max_cost": 5, "photo": "a.jpg"}
 
 
 def request(**changes):
-    return {"engine": "mc", "step": "giong", "week": "2026-W52", "settings": MC,
+    return {"step": "giong", "week": "2026-W52", "settings": MC,
             "parts": [{"id": 1, "lines": ["Một câu."]}], **changes}
 
 
@@ -52,9 +47,6 @@ class Pronounce(unittest.TestCase):
             with self.assertRaises(kich_ban.ScriptError):
                 kich_ban.pronounce(line, {})
 
-    def test_plain_text_has_no_braces(self):
-        self.assertEqual(kich_ban.plain_text([{"id": 1, "lines": ["AI đây.", "Hết."]}], self.words), "ây ai đây. Hết.")
-
 
 class Build(unittest.TestCase):
     def scenes(self, story, lines, images=None):
@@ -75,6 +67,10 @@ class Build(unittest.TestCase):
         lines = ["Một.", "Hai.", "Gia hạn thêm sáu tháng nữa."]
         scenes = kich_ban.build(page, [{"id": 1, "lines": lines}], MC, {})["canh"]
         self.assertEqual((scenes[1]["loi"], scenes[1]["bang"]["muc"][0]["khi"]), (lines[2:], "sáu tháng"))
+
+    def test_two_digit_number(self):
+        self.assertEqual(kich_ban._find("Tăng 23 triệu máy.", "23 triệu"), "23 triệu")
+        self.assertIsNone(kich_ban._find("Không có số.", "12 tháng"))
 
     def test_edited_source_count_is_not_shown_as_ours(self):
         scenes = self.scenes(1, ["Một.", "Hai.", "Tin do 9 nguồn đưa."])
@@ -98,7 +94,7 @@ class Requests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
         for patch in (mock.patch.object(kich_ban, "load_issue", lambda path: PAGE),
-                      mock.patch.object(jobs, "OUTPUT", root / "output"), mock.patch.object(jobs, "INPUT", root / "input"),
+                      mock.patch.object(jobs, "OUTPUT", root / "output"),
                       mock.patch.object(server, "missing_tools", lambda: [])):
             patch.start()
             self.addCleanup(patch.stop)
@@ -108,7 +104,7 @@ class Requests(unittest.TestCase):
             server.make_job(request(**changes))
 
     def test_valid_request(self):
-        self.assertTrue(server.make_job(request()).folder.name.startswith("tuan-52-mc-"))
+        self.assertTrue(server.make_job(request()).folder.name.startswith("tuan-52-"))
 
     def test_refusals(self):
         self.refuse("số bản tin mới", week="2026-W51")
@@ -118,30 +114,10 @@ class Requests(unittest.TestCase):
         self.refuse("pitch", settings={**MC, "pitch": 9})
         self.refuse("step", step="thu")
 
-    def test_heygen_needs_key_photo_and_consent(self):
-        paid = {"engine": "heygen", "step": "video", "settings": HEYGEN}
-        with mock.patch.object(server, "has_key", lambda name: False):
-            self.refuse("HEYGEN_API_KEY", **paid)
-        with mock.patch.object(server, "has_key", lambda name: True):
-            self.refuse("Chọn một ảnh", **paid)
-            jobs.INPUT.mkdir()
-            (jobs.INPUT / "a.jpg").write_bytes(b"x")
-            self.refuse("đồng ý", **paid)
-            self.refuse("max_cost", **{**paid, "settings": {**HEYGEN, "max_cost": 0}}, agreed=True)
-            job = server.make_job(request(**paid, agreed=True))
-            job.folder.mkdir(parents=True)
-            (job.folder / f"{job.folder.name}.mp4").write_bytes(b"x")
-            self.refuse("đã có", **paid, agreed=True)   # không trả tiền hai lần
-
-    def test_photo(self):
-        def image(size):
-            data = io.BytesIO()
-            Image.new("RGB", size).save(data, "PNG")
-            return data.getvalue()
-        self.assertEqual(server.save_photo(image((600, 800)))["photos"], [server.save_photo(image((600, 800)))["name"]])
-        for bad in (image((100, 100)), b"khong phai anh"):
-            with self.assertRaises(server.BadRequest):
-                server.save_photo(bad)
+    def test_missing_tools_block_pictures_only(self):
+        with mock.patch.object(server, "missing_tools", lambda: ["Node.js"]):
+            self.refuse("Node.js", step="video")
+            server.make_job(request(step="giong"))
 
 
 class Http(unittest.TestCase):
@@ -183,7 +159,7 @@ class Http(unittest.TestCase):
             self.assertEqual((reply.status, data), (status, body))
 
     def test_no_escape_from_output(self):
-        for path in ("/api/video/file/..%2f..%2fx/video", "/api/video/file/tuan-1/..%2fserver.py", "/api/video/photo/..%2f.env"):
+        for path in ("/api/video/file/..%2f..%2fx/video", "/api/video/file/tuan-1/..%2fserver.py", "/api/video/file/tuan-1/khac"):
             self.assertEqual(self.call("GET", path)[0].status, 404)
 
     def test_other_sites_cannot_send_commands(self):

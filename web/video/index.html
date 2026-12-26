@@ -33,16 +33,6 @@
   <main class="studio" id="studio" hidden>
     <form id="form" autocomplete="off">
       <fieldset>
-        <legend>Người dẫn</legend>
-        <div class="engines">
-          <label class="engine"><input type="radio" name="engine" value="mc" checked>
-            <b>MC hoạt hình</b><span>Miễn phí, dựng trên máy này. Có bảng, ảnh tin và phụ đề.</span></label>
-          <label class="engine"><input type="radio" name="engine" value="heygen">
-            <b>Người thật từ ảnh</b><span>Trả phí qua HeyGen. Ảnh và giọng đọc được gửi tới HeyGen.</span></label>
-        </div>
-      </fieldset>
-
-      <fieldset>
         <legend>Tin và lời đọc</legend>
         <div class="bar">
           <button type="button" class="chip" data-top="3">3 tin đầu</button>
@@ -57,18 +47,15 @@
       <fieldset>
         <legend>Giọng đọc</legend>
         <div class="fields">
-          <label data-for="heygen">Bộ đọc<select name="tts">
-            <option value="vieneu">VieNeu (miễn phí, trên máy này)</option>
-            <option value="elevenlabs">ElevenLabs (trả phí)</option></select></label>
-          <label id="voice-field">Giọng<select name="voice"></select></label>
-          <label data-for="mc">Độ cao giọng<select name="pitch">
+          <label>Giọng<select name="voice"></select></label>
+          <label>Độ cao giọng<select name="pitch">
             <option value="1">Giọng gốc</option><option value="1.06">Trẻ hơn một chút</option>
             <option value="1.09">Trẻ hơn</option><option value="1.16">Trẻ hơn nhiều</option></select></label>
-          <label data-for="mc">Nhạc nền<select name="music">
+          <label>Nhạc nền<select name="music">
             <option value="0">Tắt</option><option value="0.5">Nhỏ</option>
             <option value="1">Vừa</option><option value="1.6">To</option></select></label>
         </div>
-        <label class="check" data-for="mc"><input type="checkbox" name="listen">
+        <label class="check"><input type="checkbox" name="listen">
           <span>Kiểm tra giọng bằng Whisper<small>Phụ đề và khẩu hình khớp hơn, có báo chỗ nghi đọc sai. Lần đầu tải khoảng 1,6 GB.</small></span></label>
         <details>
           <summary>Cách đọc tên riêng</summary>
@@ -77,8 +64,9 @@
         </details>
       </fieldset>
 
-      <fieldset data-for="mc">
-        <legend>Hình ảnh</legend>
+      <fieldset>
+        <legend>MC và hình ảnh</legend>
+        <p class="hint">MC là nhân vật hoạt hình do Claude vẽ bằng code. Hình dựng miễn phí trên máy này.</p>
         <div class="fields">
           <label class="wide">Tiêu đề đầu video<input type="text" name="title" maxlength="90"></label>
           <label>Màu áo<select name="shirt">
@@ -91,27 +79,6 @@
         <label class="check"><input type="checkbox" name="captions"><span>Hiện phụ đề</span></label>
       </fieldset>
 
-      <fieldset data-for="heygen">
-        <legend>Ảnh và HeyGen</legend>
-        <div class="photos" id="photos" role="radiogroup" aria-label="Ảnh chân dung"></div>
-        <label class="upload">Thêm ảnh chân dung<input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp"></label>
-        <p class="hint">Ảnh nửa người, nhìn thẳng, thấy hai bàn tay, cạnh ngắn từ 1080 điểm ảnh. Khung hình video theo tỷ lệ của ảnh.</p>
-        <div class="fields">
-          <label>Mô hình<select name="model">
-            <option value="heygen-avatar-6">Avatar 6 (đẹp nhất)</option>
-            <option value="heygen-avatar-6-turbo">Avatar 6 Turbo (rẻ hơn)</option></select></label>
-          <label>Độ nét<select name="resolution">
-            <option value="1080p">1080p</option><option value="2k">2k</option></select></label>
-          <label>Chi phí tối đa (USD)<input type="number" name="max_cost" min="0.5" max="200" step="0.5" required></label>
-        </div>
-        <details>
-          <summary>Mô tả cử chỉ</summary>
-          <p class="hint">Nên viết tiếng Anh, tối đa 1200 ký tự.</p>
-          <textarea name="prompt" rows="6" maxlength="1200" aria-label="Mô tả cử chỉ"></textarea>
-        </details>
-        <label class="check"><input type="checkbox" id="agreed">
-          <span>Người trong ảnh đã đồng ý, và tôi chấp nhận trả HeyGen tới mức tối đa ở trên</span></label>
-      </fieldset>
     </form>
 
     <aside class="panel">

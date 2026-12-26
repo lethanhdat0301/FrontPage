@@ -7,14 +7,14 @@
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const page = window.FRONT_PAGE, spoken = window.AUTOVTV, form = $('form');
-  const STEP = { giong: 'Đọc thử giọng', xem: 'Xem trước hình', thu: 'Video thử', video: 'Dựng video' };
-  const DONE = { giong: 'Giọng đọc đã xong', xem: 'Ảnh xem trước đã xong', thu: 'Video thử đã xong', video: 'Video đã xong' };
+  const STEP = { giong: 'Đọc thử giọng', xem: 'Xem trước hình', video: 'Dựng video' };
+  const DONE = { giong: 'Giọng đọc đã xong', xem: 'Ảnh xem trước đã xong', video: 'Video đã xong' };
 
   function notice(html) { $('notice').innerHTML = html; $('notice').hidden = false; }
   if (!page || !spoken) { notice('Chưa có số bản tin. Kiểm tra file web/issue.js.'); return; }
 
   const week = Number((/W(\d+)/.exec(page.issue.week) || [])[1]) || page.issue.week;
-  $('intro').textContent = `Chọn tin của tuần ${week}, chỉnh lời đọc và người dẫn, rồi dựng thành video để chiếu trong giao ban.`;
+  $('intro').textContent = `Chọn tin của tuần ${week}, chỉnh lời đọc, giọng và hình, rồi dựng thành video để chiếu trong giao ban.`;
 
   /* Lời mở và lời kết không nhắc số tin cụ thể, để đổi lựa chọn thì lời vẫn đúng. */
   const parts = [
@@ -26,16 +26,15 @@
 
   let server = null, job = null, timer = 0, sending = false, shownJob = '';
   const memory = `tech-pulse-video:${page.issue.week}`;
-  const state = { on: ['mo', ...storyKeys.slice(0, 5), 'ket'], text: {}, open: '', form: {}, voice: {}, photo: '' };
+  const state = { on: ['mo', ...storyKeys.slice(0, 5), 'ket'], text: {}, open: '', form: {}, voice: '' };
   try { Object.assign(state, JSON.parse(localStorage.getItem(memory)) || {}); } catch (error) { /* bản nhớ hỏng thì dùng mặc định */ }
   const save = () => { try { localStorage.setItem(memory, JSON.stringify(state)); } catch (error) { /* trình duyệt chặn thì thôi */ } };
 
   const DEFAULTS = {
-    engine: 'mc', tts: 'vieneu', pitch: '1.06', music: '1', listen: true, title: `Bản tin công nghệ tuần ${week}`, shirt: 'xanh', hair: 'nau',
-    images: true, captions: true, model: 'heygen-avatar-6', resolution: '1080p', max_cost: '20'
+    pitch: '1.06', music: '1', listen: true, title: `Bản tin công nghệ tuần ${week}`, shirt: 'xanh', hair: 'nau',
+    images: true, captions: true
   };
 
-  const engine = () => form.elements.engine.value;
   const textOf = (p) => state.text[p.key] ?? p.lines.join('\n');
   const linesOf = (p) => textOf(p).split('\n').map((l) => l.trim()).filter(Boolean);
   const chosen = () => parts.filter((p) => state.on.includes(p.key) && linesOf(p).length);
@@ -56,48 +55,20 @@
   }
 
   function drawVoices() {
-    const mc = engine() === 'mc', list = server.voices.filter((v) => !mc || v.gender === 'nữ');
     const select = form.elements.voice;
-    select.innerHTML = list.map((v) => `<option value="${esc(v.name)}">${esc(v.name)} (${v.gender}, miền ${v.region}, ${v.style})</option>`).join('');
-    select.value = list.some((v) => v.name === state.voice[engine()]) ? state.voice[engine()] : 'Mai Anh';
-  }
-
-  function drawPhotos() {
-    if (!server.photos.includes(state.photo)) state.photo = server.photos[0] || '';
-    $('photos').innerHTML = server.photos.map((name, i) => `<label class="photo"><input type="radio" name="photo" value="${esc(name)}"${name === state.photo ? ' checked' : ''} aria-label="Ảnh ${i + 1}"><img src="/api/video/photo/${encodeURIComponent(name)}" alt=""></label>`).join('');
-  }
-
-  function drawEngine() {
-    const now = engine();
-    form.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== now; });
-    $('voice-field').hidden = now === 'heygen' && form.elements.tts.value === 'elevenlabs';
-    drawVoices();
-    const lack = [];
-    if (now === 'mc' && server.missing.length) lack.push(`Chưa dựng được hình, máy còn thiếu: ${esc(server.missing.join(', '))}.`);
-    if (now === 'heygen' && !server.keys.heygen) lack.push('Chưa có khóa HeyGen. Chép <code>video/.env.example</code> thành <code>video/.env</code>, điền <code>HEYGEN_API_KEY</code> rồi tải lại trang.');
-    if (now === 'heygen' && form.elements.tts.value === 'elevenlabs' && !server.keys.elevenlabs) lack.push('Chưa có khóa ElevenLabs trong <code>video/.env</code>.');
-    if (lack.length) notice(lack.join('<br>')); else $('notice').hidden = true;
-    drawRun();
+    select.innerHTML = server.voices.map((v) => `<option value="${esc(v.name)}">${esc(v.name)} (miền ${v.region}, ${v.style})</option>`).join('');
+    select.value = server.voices.some((v) => v.name === state.voice) ? state.voice : 'Mai Anh';
   }
 
   const clock = (s) => (s < 60 ? `${Math.round(s)} giây` : `${Math.floor(s / 60)} phút ${Math.round(s % 60)} giây`);
 
   function drawRun() {
-    const picked = chosen(), stories = picked.filter((p) => p.id !== null).length, mc = engine() === 'mc';
+    const picked = chosen(), stories = picked.filter((p) => p.id !== null).length;
     const lines = picked.flatMap(linesOf);
     const seconds = lines.reduce((sum, l) => sum + l.replace(/\{([^|{}]+)\|[^|{}]+\}/g, '$1').split(/\s+/).length / 3.6 + 0.45, 0);
-    let more = mc ? 'Miễn phí.' : '';
-    if (!mc) {
-      const rate = form.elements.resolution.value === '2k' ? 0.145 : 0.1;   // giá tham khảo ngày 25/12/2026
-      more = `Hình khoảng ${(seconds * rate).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} USD theo giá tham khảo của Avatar 6; HeyGen báo giá thật trước khi tạo.`;
-    }
-    $('estimate').innerHTML = stories ? `<b>${stories} tin, khoảng ${clock(seconds)}</b>${more}` : '<b>Chưa chọn tin nào</b>Đánh dấu ít nhất một tin.';
+    $('estimate').innerHTML = stories ? `<b>${stories} tin, khoảng ${clock(seconds)}</b>Dựng miễn phí trên máy này.` : '<b>Chưa chọn tin nào</b>Đánh dấu ít nhất một tin.';
     const busy = sending || (job && job.state === 'running');
-    const voiceOk = mc || form.elements.tts.value === 'vieneu' || server.keys.elevenlabs;
-    const picture = mc ? !server.missing.length : server.keys.heygen && server.photos.length && $('agreed').checked && voiceOk;
-    const steps = mc ? ['giong', 'xem', 'video'] : ['giong', 'thu', 'video'];
-    $('actions').innerHTML = steps.map((s) => `<button type="button" class="btn${s === 'video' ? ' main' : ''}" data-step="${s}"${busy || !stories || !(s === 'giong' ? voiceOk : picture) ? ' disabled' : ''}>${
-      s === 'thu' ? 'Video thử 8 giây (trả phí)' : s === 'video' && !mc ? 'Dựng video (trả phí)' : STEP[s]}</button>`).join('');
+    $('actions').innerHTML = ['giong', 'xem', 'video'].map((s) => `<button type="button" class="btn${s === 'video' ? ' main' : ''}" data-step="${s}"${busy || !stories || (s !== 'giong' && server.missing.length) ? ' disabled' : ''}>${STEP[s]}</button>`).join('');
   }
 
   const url = (id, name, time) => `/api/video/file/${id}/${name}?${time}`;
@@ -133,10 +104,10 @@
 
   function drawMade() {
     $('made').innerHTML = server.videos.length ? `<h2 class="sec-t">Video đã dựng</h2><ul>${server.videos.map((v) => {
-      const name = v.files.video ? 'video' : 'thu', link = url(v.id, name, v.files[name]);
-      const when = new Date(v.files[name] * 1000).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-      return `<li><div><b>${esc(v.title || v.id)}</b><small>${v.stories} tin, ${v.engine === 'mc' ? 'MC hoạt hình' : 'người thật từ ảnh'}${name === 'thu' ? ', bản thử' : ''}, ${when}</small></div>
-        <div class="get"><a href="${link}" target="_blank">Xem</a><a href="${link}" download="${esc(v.id)}${name === 'thu' ? '-thu' : ''}.mp4">Tải về</a></div></li>`;
+      const link = url(v.id, 'video', v.files.video);
+      const when = new Date(v.files.video * 1000).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      return `<li><div><b>${esc(v.title || v.id)}</b><small>${v.stories} tin, ${when}</small></div>
+        <div class="get"><a href="${link}" target="_blank">Xem</a><a href="${link}" download="${esc(v.id)}.mp4">Tải về</a></div></li>`;
     }).join('')}</ul>` : '';
   }
 
@@ -161,12 +132,9 @@
       if (at < 1 || !name || !read) throw new Error(`Cách đọc chưa đúng dạng "Tên = cách đọc": ${line.trim()}`);
       words[name] = read;
     });
-    const common = { title: f.title.value, words, voice: f.voice.value };
-    return engine() === 'mc'
-      ? { ...common, pitch: Number(f.pitch.value), music: Number(f.music.value), shirt: f.shirt.value, hair: f.hair.value,
-          captions: f.captions.checked, images: f.images.checked, listen: f.listen.checked }
-      : { ...common, tts: f.tts.value, model: f.model.value, resolution: f.resolution.value, prompt: f.prompt.value,
-          max_cost: Number(f.max_cost.value), photo: state.photo };
+    return { title: f.title.value, words, voice: f.voice.value,
+      pitch: Number(f.pitch.value), music: Number(f.music.value), shirt: f.shirt.value, hair: f.hair.value,
+      captions: f.captions.checked, images: f.images.checked, listen: f.listen.checked };
   }
 
   async function start(step, renew) {
@@ -176,7 +144,7 @@
     drawRun();
     try {
       const data = await post('start', {
-        engine: engine(), step, renew: Boolean(renew), week: page.issue.week, agreed: $('agreed').checked, settings: settings(),
+        step, renew: Boolean(renew), week: page.issue.week, settings: settings(),
         parts: chosen().map((p) => ({ id: p.id, lines: linesOf(p) }))
       });
       job = data.job;
@@ -209,11 +177,10 @@
       state.on = t.checked ? [...state.on, t.dataset.on] : state.on.filter((k) => k !== t.dataset.on);
       t.closest('.part').classList.toggle('off', !t.checked);
     } else if (t.dataset.text) state.text[t.dataset.text] = t.value;
-    else if (t.name === 'voice') state.voice[engine()] = t.value;
-    else if (t.name === 'photo') state.photo = t.value;
+    else if (t.name === 'voice') state.voice = t.value;
     else if (t.name) state.form[t.name] = t.type === 'checkbox' ? t.checked : t.value;
     save();
-    if (t.name === 'engine' || t.name === 'tts') drawEngine(); else drawRun();
+    drawRun();
   });
   form.addEventListener('click', (e) => {
     const top = e.target.closest('[data-top]'), open = e.target.closest('[data-open]');
@@ -227,20 +194,6 @@
     drawParts();
     drawRun();
     if (open) { const box = form.querySelector('textarea[data-text]') || form.querySelector(`[data-open="${open.dataset.open}"]`); box.focus({ preventScroll: true }); }
-  });
-  $('photo-file').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const data = await api('photo', { method: 'POST', headers: { 'Content-Type': file.type || 'image/jpeg' }, body: file });
-      server.photos = data.photos;
-      state.photo = data.name;
-      save();
-      drawPhotos();
-      fail();
-    } catch (error) { fail(error); }
-    e.target.value = '';
-    drawRun();
   });
   document.querySelector('.panel').addEventListener('click', async (e) => {
     const step = e.target.closest('[data-step]');
@@ -259,15 +212,16 @@
       notice('Trang này cần máy chủ tạo video. Tắt máy chủ web đang chạy, chạy <code>video\\run.bat</code> (Linux, macOS: <code>bash video/run.sh</code>) rồi tải lại trang.');
       return;
     }
-    const remembered = { ...DEFAULTS, prompt: server.prompt, words: Object.entries(server.words).map(([k, v]) => `${k} = ${v}`).join('\n'), ...state.form };
+    const remembered = { ...DEFAULTS, words: Object.entries(server.words).map(([k, v]) => `${k} = ${v}`).join('\n'), ...state.form };
     Object.entries(remembered).forEach(([name, value]) => {
       const field = form.elements[name];
       if (!field) return;
       if (field.type === 'checkbox') field.checked = value; else field.value = value;
     });
     drawParts();
-    drawPhotos();
-    drawEngine();
+    drawVoices();
+    if (server.missing.length) notice(`Chưa dựng được hình, máy còn thiếu: ${esc(server.missing.join(', '))}.`);
+    drawRun();
     drawMade();
     $('studio').hidden = false;
     job = server.job;
