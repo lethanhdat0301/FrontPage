@@ -1,0 +1,8 @@
+requests>=2.32,<3
+Pillow>=11,<13
+imageio-ffmpeg>=0.6,<0.7
+numpy>=2,<3
+soundfile>=0.13,<0.15
+vieneu==3.9.1
+faster-whisper>=1.1,<2
+soxr>=0.5,<2

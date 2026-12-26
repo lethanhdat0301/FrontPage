@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo video | FPT Tech Pulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>FPT Tech Pulse</span>
+    </a>
+    <nav class="tabs" aria-label="Các trang">
+      <a href="../">Bản tin</a>
+      <a href="../autovtv/">AutoVTV</a>
+      <a href="./" aria-current="page">Tạo video</a>
+    </nav>
+  </header>
+
+  <div class="title">
+    <h1>Tạo video bản tin</h1>
+    <p id="intro"></p>
+  </div>
+  <p class="notice" id="notice" role="alert" hidden></p>
+
+  <main class="studio" id="studio" hidden>
+    <form id="form" autocomplete="off">
+      <fieldset>
+        <legend>Người dẫn</legend>
+        <div class="engines">
+          <label class="engine"><input type="radio" name="engine" value="mc" checked>
+            <b>MC hoạt hình</b><span>Miễn phí, dựng trên máy này. Có bảng, ảnh tin và phụ đề.</span></label>
+          <label class="engine"><input type="radio" name="engine" value="heygen">
+            <b>Người thật từ ảnh</b><span>Trả phí qua HeyGen. Ảnh và giọng đọc được gửi tới HeyGen.</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tin và lời đọc</legend>
+        <div class="bar">
+          <button type="button" class="chip" data-top="3">3 tin đầu</button>
+          <button type="button" class="chip" data-top="5">5 tin đầu</button>
+          <button type="button" class="chip" data-top="99">Tất cả</button>
+          <button type="button" class="link" id="reset">Lấy lại lời đọc gốc</button>
+        </div>
+        <p class="hint">Mở từng tin để sửa lời đọc, mỗi dòng một câu.</p>
+        <div id="parts"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Giọng đọc</legend>
+        <div class="fields">
+          <label data-for="heygen">Bộ đọc<select name="tts">
+            <option value="vieneu">VieNeu (miễn phí, trên máy này)</option>
+            <option value="elevenlabs">ElevenLabs (trả phí)</option></select></label>
+          <label id="voice-field">Giọng<select name="voice"></select></label>
+          <label data-for="mc">Độ cao giọng<select name="pitch">
+            <option value="1">Giọng gốc</option><option value="1.06">Trẻ hơn một chút</option>
+            <option value="1.09">Trẻ hơn</option><option value="1.16">Trẻ hơn nhiều</option></select></label>
+          <label data-for="mc">Nhạc nền<select name="music">
+            <option value="0">Tắt</option><option value="0.5">Nhỏ</option>
+            <option value="1">Vừa</option><option value="1.6">To</option></select></label>
+        </div>
+        <label class="check" data-for="mc"><input type="checkbox" name="listen">
+          <span>Kiểm tra giọng bằng Whisper<small>Phụ đề và khẩu hình khớp hơn, có báo chỗ nghi đọc sai. Lần đầu tải khoảng 1,6 GB.</small></span></label>
+        <details>
+          <summary>Cách đọc tên riêng</summary>
+          <p class="hint">Mỗi dòng một tên, dạng <code>Nvidia = en vi đi a</code>. Phụ đề vẫn hiện tên gốc.</p>
+          <textarea name="words" rows="10" spellcheck="false" aria-label="Cách đọc tên riêng"></textarea>
+        </details>
+      </fieldset>
+
+      <fieldset data-for="mc">
+        <legend>Hình ảnh</legend>
+        <div class="fields">
+          <label class="wide">Tiêu đề đầu video<input type="text" name="title" maxlength="90"></label>
+          <label>Màu áo<select name="shirt">
+            <option value="xanh">Xanh dương</option><option value="do">Đỏ</option><option value="xanh-la">Xanh lá</option>
+            <option value="tim">Tím</option><option value="trang">Trắng</option><option value="den">Đen</option></select></label>
+          <label>Màu tóc<select name="hair">
+            <option value="nau">Nâu</option><option value="den">Đen</option><option value="hat-de">Hạt dẻ</option></select></label>
+        </div>
+        <label class="check"><input type="checkbox" name="images"><span>Đưa ảnh của bài gốc lên bảng, kèm tên nguồn</span></label>
+        <label class="check"><input type="checkbox" name="captions"><span>Hiện phụ đề</span></label>
+      </fieldset>
+
+      <fieldset data-for="heygen">
+        <legend>Ảnh và HeyGen</legend>
+        <div class="photos" id="photos" role="radiogroup" aria-label="Ảnh chân dung"></div>
+        <label class="upload">Thêm ảnh chân dung<input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp"></label>
+        <p class="hint">Ảnh nửa người, nhìn thẳng, thấy hai bàn tay, cạnh ngắn từ 1080 điểm ảnh. Khung hình video theo tỷ lệ của ảnh.</p>
+        <div class="fields">
+          <label>Mô hình<select name="model">
+            <option value="heygen-avatar-6">Avatar 6 (đẹp nhất)</option>
+            <option value="heygen-avatar-6-turbo">Avatar 6 Turbo (rẻ hơn)</option></select></label>
+          <label>Độ nét<select name="resolution">
+            <option value="1080p">1080p</option><option value="2k">2k</option></select></label>
+          <label>Chi phí tối đa (USD)<input type="number" name="max_cost" min="0.5" max="200" step="0.5" required></label>
+        </div>
+        <details>
+          <summary>Mô tả cử chỉ</summary>
+          <p class="hint">Nên viết tiếng Anh, tối đa 1200 ký tự.</p>
+          <textarea name="prompt" rows="6" maxlength="1200" aria-label="Mô tả cử chỉ"></textarea>
+        </details>
+        <label class="check"><input type="checkbox" id="agreed">
+          <span>Người trong ảnh đã đồng ý, và tôi chấp nhận trả HeyGen tới mức tối đa ở trên</span></label>
+      </fieldset>
+    </form>
+
+    <aside class="panel">
+      <section class="run">
+        <p class="est" id="estimate"></p>
+        <div class="actions" id="actions"></div>
+        <p class="error" id="error" role="alert" hidden></p>
+      </section>
+      <section class="job" id="job" aria-live="polite" hidden></section>
+      <section class="made" id="made"></section>
+    </aside>
+  </main>
+</div>
+<noscript><p style="padding: 16px">Trang này cần bật JavaScript.</p></noscript>
+<script src="../issue.js"></script>
+<script src="../autovtv/from-issue.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

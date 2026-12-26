@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "5173", "--directory", "web"],
       "port": 5173
+    },
+    {
+      "name": "front-page-video",
+      "runtimeExecutable": "video/.venv/Scripts/python",
+      "runtimeArgs": ["video/server.py"],
+      "port": 5173
     }
   ]
 }

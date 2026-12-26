@@ -56,6 +56,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-o
 .sec-t { font-size: 22px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
 .tag { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .src { font-size: 13px; color: var(--ink-2); }
+.foot a { color: var(--blue); font-weight: 600; }
 .foot { font-size: 13px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 16px; }
 .title { display: flex; flex-direction: column; gap: 6px; }
 .title h1 { font-size: 40px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; }

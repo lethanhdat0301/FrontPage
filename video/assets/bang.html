@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+:root { --acc: #4d6bfe; --ink: #f3f3f5; --mute: #9aa0b8;
+  --mono: "Cascadia Code", "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1100px; height: 840px; overflow: hidden; background: #0a0c16; }
+body { position: relative; color: var(--ink);
+  font-family: "Segoe UI Variable Display", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif; }
+/* 20px ngoài cùng là viền thừa, nằm dưới mép vùng xanh; 10px tiếp theo là khung màn hình */
+.screen { position: absolute; inset: 30px; overflow: hidden; border-radius: 6px;
+  background: radial-gradient(70% 75% at 55% 38%, #14226e 0%, #0a1136 48%, #050716 100%); }
+.grid { position: absolute; inset: 0; background-size: 56px 56px;
+  background-image: linear-gradient(#ffffff0a 1px, transparent 1px), linear-gradient(90deg, #ffffff0a 1px, transparent 1px); }
+.in { position: absolute; inset: 44px 56px; }
+.top { font: 700 24px var(--mono); letter-spacing: .16em; }
+.top i { font-style: normal; color: var(--acc); margin: 0 6px; }
+.top span { color: var(--mute); font-weight: 400; }
+.kicker { margin-top: 44px; font: 700 30px var(--mono); letter-spacing: .1em; color: #7d94ff; text-transform: uppercase;
+  display: flex; align-items: center; gap: 16px; }
+.kicker::before { content: ""; width: 44px; height: 4px; background: var(--acc); }
+.jump { display: flex; align-items: baseline; gap: 28px; margin-top: 6px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+#truoc { font-size: 128px; color: #7c82a0; }
+#mui { font-size: 84px; color: #7c82a0; }
+#sau { font-size: 216px; color: #6f88ff; text-shadow: 0 0 60px #4d6bfe90; transform-origin: 0 70%; }
+#chenh { font-size: 42px; font-weight: 700; color: #b9c5ff; }
+#dong { margin-top: 26px; display: grid; gap: 20px; }
+.row .t { display: flex; justify-content: space-between; font-size: 30px; font-weight: 700; margin-bottom: 9px; }
+.row .t span { font: 400 25px var(--mono); color: var(--mute); }
+.row .t span b { color: var(--ink); }
+.track { height: 16px; border-radius: 8px; background: #ffffff1c; overflow: hidden; }
+.fill { height: 100%; border-radius: 8px; background: #7c82a0; }
+.row:last-child .fill { background: linear-gradient(90deg, #3550e8, #7d94ff); }
+#nguon { position: absolute; left: 0; bottom: 0; font: 400 20px var(--mono); color: var(--mute); }
+</style>
+<div class="screen"><div class="grid"></div><div class="in">
+  <div class="top" id="top"><b id="chu_de"></b><i>/</i><span id="muc"></span></div>
+  <div class="kicker" id="nhan"></div>
+  <div class="jump"><span id="truoc"></span><span id="mui">→</span><span id="sau"></span></div>
+  <div id="chenh"></div><div id="dong"></div><div id="nguon"></div>
+</div></div>
+<script>
+const D = /*DATA*/null, t = parseFloat(location.hash.slice(1)) || 0, $ = id => document.getElementById(id);
+const p = (at, len = .7) => { const x = Math.min(1, Math.max(0, (t - at) / len)); return 1 - (1 - x) ** 4; };
+for (const k of ["chu_de", "muc", "nhan", "truoc", "sau", "chenh", "nguon"]) $(k).textContent = D[k] || "";
+const show = (el, at) => { const x = p(at); el.style.opacity = x; el.style.transform = `translateY(${(1 - x) * 26}px)`; };
+show($("top"), .1); show($("nhan"), .3); show($("nguon"), .6);
+show($("truoc"), D.t_truoc); show($("mui"), D.t_sau - .25); show($("chenh"), D.t_sau + .5);
+const s = p(D.t_sau, .8); $("sau").style.opacity = s; $("sau").style.transform = `scale(${.7 + .3 * s})`;
+D.dong.forEach((r, i) => {
+  const at = i === D.dong.length - 1 ? D.t_sau + .2 : D.t_truoc + .2, el = document.createElement("div");
+  el.className = "row";
+  el.innerHTML = '<div class="t"><div></div><span><i style="font-style:normal"></i> · <b></b></span></div><div class="track"><div class="fill"></div></div>';
+  el.querySelector(".t div").textContent = r.ten; el.querySelector("i").textContent = r.ghi_chu;
+  const v = el.querySelector("b"); v.textContent = r.gia_tri; v.style.opacity = p(at); el.querySelector(".fill").style.width = r.phan_tram * p(at + .2, 1) + "%";
+  show(el, .6 + i * .25); $("dong").append(el);
+});
+</script>

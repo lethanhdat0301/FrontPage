@@ -23,6 +23,28 @@ Nội dung trang nằm trong `web/issue.js`. File này được dựng từ tin 
 - Mỗi tin dùng ảnh của bài gốc, kèm dòng "Ảnh: <nguồn>" (xem bước lấy ảnh bên dưới). Tin không có ảnh, hoặc ảnh không tải được, hiện ô chữ ghi số nguồn.
 - Kỳ mẫu CES của bản thiết kế vẫn xem được ở `/autovtv/?ky=mau`.
 
+### Tạo video bản tin
+
+```powershell
+video\run.bat
+```
+
+Linux, macOS: `bash video/run.sh`. Lệnh này thay cho `python -m http.server`: mở cả bản tin và trang thiết lập video ở `http://localhost:5173/video/`. Cần Python 3.10 trở lên, Node.js, và Chrome hoặc Edge; lần đầu tự cài thư viện và tải model giọng đọc. Máy chủ chỉ nghe trên máy đang chạy.
+
+Trên trang: chọn người dẫn, chọn tin, sửa lời đọc, chọn giọng và hình, rồi **Đọc thử giọng**, **Xem trước hình** (với HeyGen là **Video thử**) và **Dựng video**.
+
+| Người dẫn | Chi phí | Cần thêm |
+| --- | --- | --- |
+| MC hoạt hình, có bảng, ảnh tin, phụ đề | Miễn phí, dựng trên máy | Không |
+| Người thật từ một ảnh chân dung | HeyGen, tham khảo 0,10 USD/giây ở 1080p | Khóa trong `video/.env` (chép từ `video/.env.example`) |
+
+- Lời đọc gốc giống AutoVTV. Con số, ảnh và số nguồn trên bảng lấy từ `web/issue.js`; sửa lời đọc không làm đổi bảng, trừ câu "Tin do N nguồn đưa".
+- Tên riêng đọc theo `video/phat-am.json`, sửa được ngay trên trang. Một chỗ cụ thể thì viết `{chữ hiện|cách đọc}` trong lời đọc.
+- Whisper nghe lại giọng và ghi các chỗ nghi đọc sai vào Nhật ký. Whisper cũng hay nghe nhầm, nên hãy tự nghe lại.
+- HeyGen: chương trình lấy giá trước và dừng nếu vượt mức tối đa đã đặt. Bị ngắt thì bấm dựng lại với đúng thiết lập cũ, video đã đặt được lấy về mà không trả tiền lần nữa. Chỉ dùng ảnh người đã đồng ý.
+- Mọi video đều có nhãn "Nội dung tạo bởi AI". Video nằm trong `video/output/`, không đưa lên git.
+- Test: `video\.venv\Scripts\python -m unittest discover video`.
+
 ### Tin nóng xếp theo số nguồn
 
 Tin nóng là tin được nhiều nguồn cùng đưa. Điểm của một tin là số tổ chức khác nhau, trong các nguồn đang thu thập, đã đưa tin đó; nhiều chuyên mục của cùng một tổ chức (ví dụ các mục của arXiv) tính là một nguồn. Hạng uy tín A đến E không cộng vào điểm, chỉ dùng để xếp các cụm bằng điểm trong danh sách gợi ý. Cả ba nơi dùng chung một cách đếm (`source_count` trong `collector/build_issue.py`):

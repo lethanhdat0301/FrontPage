@@ -1,0 +1,6 @@
+{
+  "name": "fpt-tech-pulse-video",
+  "private": true,
+  "description": "Trình duyệt vẽ khung hình cho video MC hoạt hình. Dùng Chrome hoặc Edge đã có trên máy.",
+  "dependencies": { "playwright-core": "^1.50.0" }
+}
