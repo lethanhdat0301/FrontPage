@@ -100,6 +100,55 @@ class Build(unittest.TestCase):
             self.assertTrue(scene["loi"] and scene["bang"]["muc"])
 
 
+class News(unittest.TestCase):
+    settings = {**MC, "presenter": "that", "photo_file": "nguoi-dan.jpg", "studio": True, "title": "Bản tin công nghệ tuần 52"}
+
+    def test_full_text_is_read_but_only_the_title_is_shown(self):
+        lines = ["Tấn công tăng.", "Tóm tắt một.", "Tóm tắt hai.", "Tin do 5 nguồn đưa."]
+        parts = [{"id": None, "lines": ["Chào."]}, {"id": 1, "lines": lines}, {"id": 2, "lines": ["AI."]}]
+        script = kich_ban.build(PAGE, parts, self.settings, {1: "tin-1.jpg"})
+        hello, first, second = script["canh"]
+        self.assertEqual(first["loi"], lines)
+        self.assertNotIn("Tóm tắt", json.dumps(first["bang"], ensure_ascii=False))
+        self.assertEqual([s["bang"].get("dem") for s in script["canh"]], [None, "Tin 1/2", "Tin 2/2"])
+        self.assertEqual((first["bang"]["tep"], first["bang"]["nguon_anh"]), ("tin-1.jpg", "Ảnh: CNBC"))
+        self.assertNotIn("tep", second["bang"])
+        self.assertEqual((script["ten"], script["tuan"], script["ngay"]), ("Bản tin công nghệ", "Tuần 52", "Từ ngày 21 đến ngày 27 tháng 12"))
+        self.assertEqual(len(script["chay"]), 2)
+
+    def test_week_across_two_months(self):
+        self.assertEqual(kich_ban.week_days({"week": "2026-W53"}), "Từ ngày 28 tháng 12 đến ngày 3 tháng 1")
+
+    def test_presenter_goes_back_to_the_same_place(self):
+        """Dựng thật bước ghép với một server GPU giả: hình bắt đầu sau cảnh mở đầu, đủ khung, đúng tỉ lệ vùng cắt."""
+        import imageio_ffmpeg
+        import numpy as np
+        import soundfile
+        sent = {}
+
+        def gpu_gia(ma, photo, doan, options, ra):
+            sent.update(size=Image.open(io.BytesIO(photo)).size, doan=doan, prompt=options["prompt"])
+            for name, _, frames in doan:
+                w = imageio_ffmpeg.write_frames(str(ra / f"{name}.mkv"), (224, 256), fps=25, macro_block_size=1)
+                w.send(None)
+                for _ in range(frames):
+                    w.send(np.full((256, 224, 3), 90, np.uint8).tobytes())
+                w.close()
+        with tempfile.TemporaryDirectory() as folder, mock.patch("builtins.print"), \
+                mock.patch.object(gpu_tu_xa, "cau_hinh", lambda: {"gpus": 2}), mock.patch.object(gpu_tu_xa, "chay", gpu_gia):
+            W = Path(folder)
+            soundfile.write(W / "giong.wav", np.zeros(48000 * 6, np.float32), 48000)
+            data = {"dai": 8.0, "mo": 3.2, "canh": [{"a": 0}], "cau": [{"start": 4.3, "end": 6}]}
+            nguoi_that.tao(W, data, jobs.photo_path(jobs.STUDIO_PHOTO), "fast", True)
+            names = sorted(p.name for p in (W / "nguoi").iterdir())
+            with Image.open(W / "nguoi" / names[0]) as image:
+                self.assertAlmostEqual(image.width / image.height, nguoi_that.VUNG[2] / nguoi_that.VUNG[3], 2)
+                alpha = image.convert("RGBA").getchannel("A")
+                self.assertEqual((alpha.getpixel((0, 128)), alpha.getpixel((112, 0)), alpha.getpixel((112, 255))), (0, 255, 255))
+        self.assertEqual((names[0], names[-1], len(names)), ("00080.webp", "00199.webp", 120))
+        self.assertEqual((sent["size"], sum(d[2] for d in sent["doan"])), ((896, 1024), 120))
+
+
 class Requests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -146,7 +195,7 @@ class Requests(unittest.TestCase):
             Image.new("RGB", size).save(data, "PNG")
             return data.getvalue()
         name = server.save_photo(image((600, 800)))["name"]
-        self.assertEqual(server.save_photo(image((600, 800)))["photos"], [jobs.DEFAULT_PHOTO, name])
+        self.assertEqual(server.save_photo(image((600, 800)))["photos"], [*jobs.PHOTOS, name])
         for bad in (image((100, 100)), b"khong phai anh"):
             with self.assertRaises(server.BadRequest):
                 server.save_photo(bad)

@@ -24,7 +24,8 @@ import gpu_tu_xa
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT, WORK, INPUT = ROOT / "output", ROOT / "work", ROOT / "input"
-DEFAULT_PHOTO = "mc-ao.jpg"     # nhân vật do AI tạo, có sẵn trong mc/assets
+STUDIO_PHOTO = "truong-quay.jpg"    # nhân vật do AI tạo, ngồi sẵn trong trường quay của AutoVTV
+PHOTOS = {STUDIO_PHOTO: ROOT.parent / "web" / "autovtv" / "assets" / "host.jpg", "mc-ao.jpg": MC / "assets" / "mc-ao.jpg"}
 ISSUE = ROOT.parent / "web" / "issue.js"
 FRAMES = re.compile(r"^\s*(\d+)/(\d+)$")
 MAX_IMAGE = 15_000_000
@@ -154,7 +155,7 @@ def finished():
 
 
 def photo_path(name):
-    return MC / "assets" / name if name == DEFAULT_PHOTO else INPUT / name
+    return PHOTOS.get(name) or INPUT / name
 
 
 def _write(path, text):
@@ -164,7 +165,8 @@ def _write(path, text):
 
 def make(page, parts, settings, step, renew):
     """Một việc: đọc giọng, xem trước hoặc dựng video. Trường quay và bảng do Claude vẽ bằng code (thư mục mc/)."""
-    folder = OUTPUT / video_id(kich_ban.week_number(page["issue"]), parts, settings)
+    look = ["thoi-su"] if settings["presenter"] == "that" else []      # khác kiểu hình thì khác thư mục
+    folder = OUTPUT / video_id(kich_ban.week_number(page["issue"]), parts, settings, *look)
 
     def work(job):
         folder.mkdir(parents=True, exist_ok=True)
@@ -179,10 +181,11 @@ def make(page, parts, settings, step, renew):
                     images[story["id"]] = name
                 except (OSError, requests.RequestException, Image.DecompressionBombError) as error:
                     job.say(f"Không lấy được ảnh của {story['image']['source']} cho tin \"{story['short']}\", "
-                            f"tin này dùng bảng chữ ({type(error).__name__}).")
+                            f"tin này không có ảnh ({type(error).__name__}).")
         if settings["presenter"] == "that":
             shutil.copyfile(photo_path(settings["photo"]), folder / f"nguoi-dan{Path(settings['photo']).suffix}")
-        script = kich_ban.build(page, parts, {**settings, "photo_file": f"nguoi-dan{Path(settings['photo']).suffix}"}, images)
+        script = kich_ban.build(page, parts, {**settings, "photo_file": f"nguoi-dan{Path(settings['photo']).suffix}",
+                                              "studio": settings["photo"] == STUDIO_PHOTO}, images)
         _write(folder / "kich-ban.json", json.dumps(script, ensure_ascii=False, indent=1))
         _write(folder / "thong-tin.json", json.dumps(
             {"title": settings["title"], "stories": sum(p["id"] is not None for p in parts)}, ensure_ascii=False))

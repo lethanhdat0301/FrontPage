@@ -33,10 +33,10 @@ Linux, macOS: `bash video/run.sh`. Lệnh này thay cho `python -m http.server`:
 
 Trên trang: chọn tin, sửa lời đọc, chọn giọng và hình, rồi **Đọc thử giọng**, **Xem trước hình** và **Dựng video**.
 
-Trường quay, bảng và phụ đề do Claude vẽ bằng code (`video/mc/`). Người dẫn có hai kiểu:
+Mặc định lấy 3 tin nhiều nguồn nhất. Có hai kiểu:
 
-- **Như người thật:** InfiniteTalk trên server GPU cho một ảnh chân dung nói theo giọng đọc, máy này tách nền rồi ghép vào trường quay. Ảnh có sẵn là nhân vật do AI tạo; chỉ thêm ảnh nhân vật AI hoặc người đã đồng ý.
-- **Hoạt hình:** vẽ bằng code, không cần GPU.
+- **Bản tin thời sự** (`video/mc/assets/thoi-su.js`): cảnh mở đầu có số tuần và ngày, rồi người dẫn trong trường quay. Người dẫn đọc đủ tóm tắt; trên hình chỉ có tiêu đề, ảnh bài báo và chữ chạy gồm mọi tin trong tuần. InfiniteTalk trên server GPU tạo khẩu hình và nét mặt theo giọng đọc. Ảnh người dẫn đầu tiên ngồi sẵn trong trường quay nên chỉ vùng quanh người được tạo rồi ghép lại đúng chỗ; ảnh khác thì máy này tách nền. Ảnh có sẵn là nhân vật do AI tạo; chỉ thêm ảnh nhân vật AI hoặc người đã đồng ý.
+- **Hoạt hình** (`canh.js`, `bang.js`): người dẫn và bảng số liệu vẽ bằng code, không cần GPU.
 
 Giọng đọc dùng VieNeu, chạy miễn phí trên máy. Mặc định là Trúc Ly (nữ, miền Bắc).
 
@@ -65,7 +65,7 @@ Thêm `--chung` để chạy chung GPU đang bận. Repo công khai thì ai cũn
 
 Lần đầu server tự cài môi trường và tải khoảng 93 GB model vào `GPU_DIR`. Mặc định chỉ dùng GPU không có tiến trình nào, chưa có thì chờ. Đặt `GPU_SHARE=1` để chạy chung trên GPU còn trống từ 45 GB VRAM, có trần bộ nhớ. Mất kết nối thì server vẫn làm; bấm dựng lại với đúng thiết lập cũ để theo dõi tiếp. Nút Dừng dừng cả việc trên server. Hình lấy về được giữ lại, nên dựng lại cùng video không tốn GPU lần nữa.
 
-- Lời đọc gốc giống AutoVTV. Con số, ảnh và số nguồn trên bảng lấy từ `web/issue.js`; sửa lời đọc không làm đổi bảng, trừ câu "Tin do N nguồn đưa".
+- Lời đọc gốc giống AutoVTV. Tiêu đề, con số, ảnh và số nguồn trên hình lấy từ `web/issue.js`; sửa lời đọc không làm đổi hình, trừ câu "Tin do N nguồn đưa".
 - Tên riêng đọc theo `video/phat-am.json`, sửa được ngay trên trang. Một chỗ cụ thể thì viết `{chữ hiện|cách đọc}` trong lời đọc.
 - Whisper nghe lại giọng và ghi các chỗ nghi đọc sai vào Nhật ký. Whisper cũng hay nghe nhầm, nên hãy tự nghe lại.
 - Mọi video đều có nhãn "Nội dung tạo bởi AI". Video nằm trong `video/output/`, không đưa lên git.

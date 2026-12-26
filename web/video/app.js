@@ -26,8 +26,11 @@
 
   let server = null, job = null, timer = 0, sending = false, shownJob = '';
   const memory = `tech-pulse-video:${page.issue.week}`;
-  const state = { on: ['mo', ...storyKeys.slice(0, 5), 'ket'], text: {}, open: '', form: {}, voice: {}, photo: '' };
+  const FORMAT = 2;   // tăng số này khi đổi mặc định của tin và ảnh người dẫn; lời đã sửa vẫn được giữ
+  const fresh = { on: ['mo', ...storyKeys.slice(0, 3), 'ket'], photo: '', format: FORMAT };
+  const state = { ...fresh, text: {}, open: '', form: {}, voice: {}, format: 0 };
   try { Object.assign(state, JSON.parse(localStorage.getItem(memory)) || {}); } catch (error) { /* bản nhớ hỏng thì dùng mặc định */ }
+  if (state.format !== FORMAT) Object.assign(state, fresh);
   const save = () => { try { localStorage.setItem(memory, JSON.stringify(state)); } catch (error) { /* trình duyệt chặn thì thôi */ } };
 
   if (typeof state.voice !== 'object') state.voice = {};   // bản nhớ cũ chỉ có một giọng
@@ -85,8 +88,8 @@
   function drawRun() {
     const picked = chosen(), stories = picked.filter((p) => p.id !== null).length;
     const lines = picked.flatMap(linesOf);
-    const seconds = lines.reduce((sum, l) => sum + l.replace(/\{([^|{}]+)\|[^|{}]+\}/g, '$1').split(/\s+/).length / 4.5 + 0.45, 0);
-    $('estimate').innerHTML = stories ? `<b>${stories} tin, khoảng ${clock(seconds)}</b>${presenter() === 'that' ? 'Người dẫn tạo trên server GPU. Ảnh xem trước để người đứng yên.' : 'Dựng miễn phí trên máy này.'}` : '<b>Chưa chọn tin nào</b>Đánh dấu ít nhất một tin.';
+    const seconds = lines.reduce((sum, l) => sum + l.replace(/\{([^|{}]+)\|[^|{}]+\}/g, '$1').split(/\s+/).length / 3.8 + 0.5, presenter() === 'that' ? 6.5 : 2.3);
+    $('estimate').innerHTML = stories ? `<b>${stories} tin, khoảng ${clock(seconds)}</b>${presenter() === 'that' ? 'Người dẫn tạo trên server GPU. Ảnh xem trước để người dẫn ngồi yên.' : 'Dựng miễn phí trên máy này.'}` : '<b>Chưa chọn tin nào</b>Đánh dấu ít nhất một tin.';
     const busy = sending || (job && job.state === 'running');
     $('actions').innerHTML = ['giong', 'xem', 'video'].map((s) => `<button type="button" class="btn${s === 'video' ? ' main' : ''}" data-step="${s}"${busy || !stories || (s !== 'giong' && server.missing.length) || (s === 'video' && presenter() === 'that' && server.gpu) ? ' disabled' : ''}>${STEP[s]}</button>`).join('');
   }

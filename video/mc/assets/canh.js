@@ -47,12 +47,7 @@ function tayPhai(t){ // góc hai khúc tay + ngón trỏ
      const kk=Math.max(pt,k), f=pt?k/(pt+k):k; g1=lerp(g1,a,pt?f:k); g2=lerp(g2,b,pt?f:k); pt=kk; });
   return {g1,g2,pt}; }
 const CHOP=[.4]; for(let i=0;CHOP.at(-1)<D.dai;i++)CHOP.push(CHOP.at(-1)+2.3+(i*7919%17)/10);
-let NGUOI;                                            // khung hình người dẫn như thật (ImageBitmap), dung.mjs đặt trước mỗi lần gọi ve(t)
-function nguoiThat(){                                 // chân dung đứng sau bàn, phần dưới ảnh khuất sau mặt bàn
-  const H=905, W=NGUOI.width*H/NGUOI.height, x=1560-W/2, y=1012-H;
-  h.save(); h.shadowColor="#5fa8ff"; h.shadowBlur=26; h.imageSmoothingQuality="high"; h.drawImage(NGUOI,x,y,W,H); h.restore(); h.drawImage(ban,0,0); }
 function phongVien(t){
-  if(D.that)return nguoiThat();
   const {g1,g2,pt}=tayPhai(t), sp=noi(t), e=(()=>{let s=0;for(let i=-6;i<=6;i++)s+=D.env[Math.max(0,Math.floor(t*50)+i)]||0;return s/13})();
   // quay sang bảng lúc bắt đầu chỉ, rồi nhìn lại khán giả
   let T=0; CHI.forEach(c=>{T=Math.max(T,Math.min(io((t-c.a+.1)/.45),1-io((t-c.a-(c.b-c.a>3?2.2:.95))/.5)))}); 

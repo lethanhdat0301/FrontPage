@@ -1,4 +1,4 @@
-"""Dựng video MC hoạt hình từ kich-ban.json.
+"""Dựng video bản tin từ kich-ban.json: kiểu "thoi_su" (người dẫn như thật, thoi-su.js) hoặc bảng và MC hoạt hình (canh.js).
 
   python dung.py <thư mục> giong            đọc lời, lấy mốc từng từ (chỉ đọc lại câu đã đổi)
   python dung.py <thư mục> xem [giây,...]   ảnh xem trước -> xem.png (bỏ trống: tự chọn các lúc có mục mới)
@@ -16,7 +16,9 @@ KHO_GIONG = MC.parent / "work" / "cau"      # giọng từng câu, dùng chung c
 WHISPER = "mobiuslabsgmbh/faster-whisper-large-v3-turbo"
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 SR = 48000
-LOAI = {"chu", "the", "danh_sach", "cot", "duong", "so", "so_sanh", "anh", "tu_ve"}
+MO_DAU, LUOT = 3.2, 1.0                   # kiểu thời sự: giây của cảnh mở đầu, rồi giây lướt vào trường quay
+TRUONG_QUAY = MC.parents[1] / "web" / "autovtv" / "assets" / "host.jpg"
+LOAI = {"tin", "chu", "the", "danh_sach", "cot", "duong", "so", "so_sanh", "anh", "tu_ve"}
 
 
 def dung(msg):
@@ -60,7 +62,7 @@ def tai_kich_ban(P):
         if not b.get("muc"):
             dung(f"cảnh {i}: bảng thiếu 'muc'")
         need = {"cot": ("ten", "so"), "duong": ("ten", "so"), "so": ("so",), "so_sanh": ("ten",),
-                "anh": ("tep",), "tu_ve": ()}.get(b["loai"], ("chu",))
+                "anh": ("tep",), "tin": (), "tu_ve": ()}.get(b["loai"], ("chu",))
         for m in b["muc"]:
             for k in need:
                 if k not in m:
@@ -73,7 +75,8 @@ def lam_giong(P, W, kb, doc_lai=False):
     ten, cao = kb.get("giong", "Mai Anh"), float(kb.get("cao_do", 1.09))
     kho = KHO_GIONG; kho.mkdir(parents=True, exist_ok=True)
     vua_doc = set()
-    eng, out, marks, t = None, [np.zeros(int(SR * .5), np.float32)], [], .5
+    t = MO_DAU + LUOT + .1 if thoi_su(kb) else .5          # kiểu thời sự: vào trường quay rồi mới nói
+    eng, out, marks = None, [np.zeros(int(SR * t), np.float32)], []
     for ci, c in enumerate(kb["canh"]):
         for li, cau in enumerate(c["loi"]):
             loi = doc_loi(cau)
@@ -160,6 +163,11 @@ def lay_tu(W, marks, nghe_lai=True):
 
 
 # ---------- ghép mốc với bảng ----------
+def nhung(tep):
+    """Ảnh thành data URI, để trang vẽ bằng canvas đọc lại được."""
+    return f"data:{mimetypes.guess_type(tep.name)[0]};base64," + base64.b64encode(tep.read_bytes()).decode()
+
+
 def tim(tu, cum, tu_lan):
     can = [chuan(x) for x in cum.split() if chuan(x)]
     for vt in range(tu_lan, len(tu) - len(can) + 1):
@@ -208,7 +216,9 @@ def du_lieu(P, W, kb, doc_lai=False):
                 t = P / m.pop("tep")
                 if not t.is_file():
                     dung(f"cảnh {ci + 1}: không thấy ảnh {t}")
-                b["du_lieu"] = f"data:{mimetypes.guess_type(t.name)[0]};base64," + base64.b64encode(t.read_bytes()).decode()
+                b["du_lieu"] = nhung(t)
+        if b.get("tep"):                              # ảnh bài báo của một tin
+            b["anh"] = nhung(P / b.pop("tep"))
         canh.append({"a": round(a, 3), "buoc": c.get("buoc"), "bang": b})
     for x, y in zip(canh, canh[1:]):
         x["b"] = y["a"]
@@ -239,17 +249,29 @@ def du_lieu(P, W, kb, doc_lai=False):
     D = {"dai": dai, "env": [round(float(x), 2) for x in e], "tu": [x[:3] for m in marks for x in m["tu"]],
          "cau": [{"start": m["start"], "end": m["end"]} for m in marks], "caps": caps if kb.get("hien_phu_de", True) else [], "canh": canh,
          "tieu_de": kb.get("tieu_de", ""), "phu_de": kb.get("phu_de", ""), "nhan": kb.get("nhan", "Phóng viên AI"),
-         "nguoi": kb.get("nguoi", {}), "that": bool(kb.get("that"))}
-    for x in ("mc.js", "canh.js", "bang.js", "trang.html"):
-        shutil.copy(MC / "assets" / x, W / x)
+         "nguoi": kb.get("nguoi", {})}
+    if thoi_su(kb):
+        import nguoi_that
+        D |= {"mo": MO_DAU, "nen": nhung(TRUONG_QUAY), "o": nguoi_that.VUNG if kb["that"]["truong_quay"] else None, "caps": [],
+              **{k: kb[k] for k in ("ten", "tuan", "ngay", "chay")}}
+        shutil.copy(MC / "assets" / "thoi-su.html", W / "trang.html")
+        for x in ("thoi-su.js", *(f"BeVietnamPro-{k}.ttf" for k in ("Medium", "SemiBold", "Bold"))):
+            shutil.copy(MC / "assets" / x, W / x)
+    else:
+        for x in ("mc.js", "canh.js", "bang.js", "trang.html"):
+            shutil.copy(MC / "assets" / x, W / x)
     rieng = P / "rieng.js"
     (W / "rieng.js").write_text(rieng.read_text("utf-8") if rieng.is_file() else "", "utf-8")
     (W / "du-lieu.js").write_text("const D=" + json.dumps(D, ensure_ascii=False) + ";", "utf-8")
     return D
 
 
+def thoi_su(kb):
+    return kb.get("kieu") == "thoi_su"
+
+
 def giong_id(kb):
-    return json.dumps([kb.get("giong", "Mai Anh"), kb.get("cao_do", 1.09), kb.get("nghe_lai", True), [[c["loi"], c.get("nghi", .6)] for c in kb["canh"]]], ensure_ascii=False)
+    return json.dumps([*([MO_DAU + LUOT] if thoi_su(kb) else []), kb.get("giong", "Mai Anh"), kb.get("cao_do", 1.09), kb.get("nghe_lai", True), [[c["loi"], c.get("nghi", .6)] for c in kb["canh"]]], ensure_ascii=False)
 
 
 # ---------- nhạc nền, tiếng động ----------
@@ -281,7 +303,12 @@ def tron_tieng(W, D, nhac=1.0):
         for j, m in enumerate(c["bang"]["muc"]):
             if c["bang"]["loai"] in ("cot", "duong") and not m["noi"]: continue
             add(m["t"], tone(thang[j % 7]), .13)
-    nen = pad * .045 * np.clip(t / 1.5, 0, 1) * np.clip((D["dai"] - t) / 2, 0, 1)
+    if "mo" in D:                                     # nhạc hiệu: to ở cảnh mở đầu, nhỏ dần khi bắt đầu nói
+        for j, f in enumerate((440, 554, 659, 880)):
+            add(.35 + j * .16, tone(f, .9), .3)
+        add(D["mo"] - .1, whoosh(1.1), .35)
+        pad *= 1 + 4 * np.clip((D["cau"][0]["start"] - t) / 1.2, 0, 1)
+    nen = pad * .045 * np.clip(t / (.4 if "mo" in D else 1.5), 0, 1) * np.clip((D["dai"] - t) / 2, 0, 1)
     sf.write(W / "tieng.wav", np.clip(voice / np.abs(voice).max() * .8 + (nen + fx * .6) * nhac, -1, 1), SR)
 
 
@@ -293,8 +320,8 @@ def nguoi_dan(P, W, D, kb, that):
     import gpu_tu_xa, nguoi_that
     try:
         if that:
-            nguoi_that.tao(W, D, P / kb["that"]["anh"], kb["that"].get("che_do", "fast"))
-        else:
+            nguoi_that.tao(W, D, P / kb["that"]["anh"], kb["that"].get("che_do", "fast"), kb["that"]["truong_quay"])
+        elif not kb["that"]["truong_quay"]:           # ảnh trường quay đã có sẵn người ngồi yên
             nguoi_that.xem_truoc(W, P / kb["that"]["anh"])
     except (gpu_tu_xa.LoiMayChu, OSError, ValueError) as e:
         dung(str(e))
@@ -322,7 +349,7 @@ def main():
             luc = [float(x) for x in sys.argv[3].split(",")]
         else:                                         # mỗi mục được chỉ một ảnh, và một ảnh lúc cảnh đã hiện đủ
             luc = sorted({round(min(m["t"] + .7, D["dai"] - .1), 2) for c in D["canh"] for m in c["bang"]["muc"] if m.get("chi")}
-                         | {round(min(c["b"], D["dai"]) - .5, 2) for c in D["canh"]})
+                         | {round(min(c["b"], D["dai"]) - .5, 2) for c in D["canh"]} | ({MO_DAU - .5} if thoi_su(kb) else set()))
             if len(luc) > 24:
                 luc = [luc[round(i * (len(luc) - 1) / 23)] for i in range(24)]
         nguoi_dan(P, W, D, kb, False); chup(W, D, luc)

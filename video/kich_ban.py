@@ -2,6 +2,7 @@
 
 Chỉ dùng chữ và số có sẵn trong bản tin, cộng lời đọc người dùng đã sửa trên trang; không viết thêm nhận định.
 """
+import datetime
 import json
 import re
 import unicodedata
@@ -108,8 +109,39 @@ def week_number(issue):
     return int(found[1]) if found else issue["week"]
 
 
+def week_days(issue):
+    """"2026-W52" -> "Từ ngày 21 đến ngày 27 tháng 12"."""
+    year, week = map(int, re.fullmatch(r"(\d+)-W(\d+)", issue["week"]).groups())
+    first, last = (datetime.date.fromisocalendar(year, week, day) for day in (1, 7))
+    month = "" if first.month == last.month else f" tháng {first.month}"
+    return f"Từ ngày {first.day}{month} đến ngày {last.day} tháng {last.month}"
+
+
+def build_news(page, parts, settings, images):
+    """Kiểu thời sự: đọc đủ lời của từng tin, trên hình chỉ có tiêu đề, ảnh bài báo và chữ chạy."""
+    stories = {s["id"]: s for s in page["stories"]}
+    week, days = f"Tuần {week_number(page['issue'])}", week_days(page["issue"])
+    total, scenes = sum(p["id"] in stories for p in parts), []
+    for part in parts:
+        story = stories.get(part["id"])
+        board = {"loai": "tin", "nhan": page["issue"].get("name", "FPT Tech Pulse"), "phu": days, "tieu_de": settings["title"]}
+        if story:
+            board = {"loai": "tin", "nhan": page["fields"][story["field"]], "phu": f"{story['sources']} nguồn đưa tin", "tieu_de": story["title"],
+                     "dem": f"Tin {sum(s['bang'].get('dem') is not None for s in scenes) + 1}/{total}"}
+            if part["id"] in images:
+                board |= {"tep": images[part["id"]], "nguon_anh": f"Ảnh: {story['image']['source']}"}
+        board["muc"] = [{}]
+        scenes.append({"loi": [pronounce(line, settings["words"]) for line in part["lines"]], "nghi": .9, "bang": board})
+    name = re.sub(rf"[\s,]*{week}$", "", settings["title"], flags=re.I) or settings["title"]
+    return {"kieu": "thoi_su", "that": {"anh": settings["photo_file"], "che_do": settings["mode"], "truong_quay": settings["studio"]},
+            "ten": name, "tuan": week, "ngay": days, "chay": [s["title"] for s in page["stories"]],
+            "giong": settings["voice"], "cao_do": settings["pitch"], "nhac": settings["music"], "nghe_lai": settings["listen"], "ket": 2.2, "canh": scenes}
+
+
 def build(page, parts, settings, images):
     """parts: [{"id": id tin hoặc None, "lines": [...]}]. images: {id tin: tên file ảnh trong thư mục video}."""
+    if settings["presenter"] == "that":
+        return build_news(page, parts, settings, images)
     stories = {s["id"]: s for s in page["stories"]}
     week, scenes = week_number(page["issue"]), []
     for index, part in enumerate(parts):
@@ -123,7 +155,6 @@ def build(page, parts, settings, images):
                 {"chu": big, "co": "vua"},
                 {"chu": f"Tuần {week}", "co": "vua", "mau": "cam"},
                 {"chu": page["issue"]["meeting"], "co": "nho", "mau": "xam", "chi": not index}]}})
-    real = {"that": {"anh": settings["photo_file"], "che_do": settings["mode"]}} if settings["presenter"] == "that" else {}
-    return {**real, "tieu_de": settings["title"], "phu_de": "", "giong": settings["voice"], "cao_do": settings["pitch"],
+    return {"tieu_de": settings["title"], "phu_de": "", "giong": settings["voice"], "cao_do": settings["pitch"],
             "nguoi": {"ao": settings["shirt"], "toc": settings["hair"]}, "hien_phu_de": settings["captions"],
             "nhac": settings["music"], "nghe_lai": settings["listen"], "ket": 1.8, "canh": scenes}

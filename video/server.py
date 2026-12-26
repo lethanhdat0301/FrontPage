@@ -48,7 +48,7 @@ class BadRequest(ValueError):
 def photos():
     """Ảnh người dẫn: ảnh có sẵn đứng đầu, rồi tới ảnh đã thêm, mới nhất trước."""
     added = [p for p in jobs.INPUT.iterdir() if p.suffix in PHOTO_TYPES.values()] if jobs.INPUT.is_dir() else []
-    return [jobs.DEFAULT_PHOTO, *(p.name for p in sorted(added, key=lambda p: -p.stat().st_mtime))]
+    return [*jobs.PHOTOS, *(p.name for p in sorted(added, key=lambda p: -p.stat().st_mtime))]
 
 
 def server_problem():

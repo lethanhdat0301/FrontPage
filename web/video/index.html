@@ -36,13 +36,13 @@
         <legend>Người dẫn</legend>
         <div class="engines">
           <label class="engine"><input type="radio" name="presenter" value="that">
-            <b>Như người thật</b><span>Tạo từ một ảnh chân dung bằng InfiniteTalk trên server GPU của bạn.</span></label>
+            <b>Bản tin thời sự</b><span>Người dẫn như thật, có khẩu hình và nét mặt, tạo bằng InfiniteTalk trên server GPU của bạn.</span></label>
           <label class="engine"><input type="radio" name="presenter" value="hoat-hinh">
-            <b>Hoạt hình</b><span>Vẽ bằng code, dựng ngay trên máy này, không cần GPU.</span></label>
+            <b>Hoạt hình</b><span>Người dẫn và bảng số liệu vẽ bằng code, dựng ngay trên máy này, không cần GPU.</span></label>
         </div>
         <div class="stack" data-for="that">
           <div class="photos" id="photos" role="radiogroup" aria-label="Ảnh người dẫn"></div>
-          <p class="hint">Ảnh nửa người, nhìn thẳng, đủ sáng, cạnh ngắn từ 1080 điểm ảnh. Nền nào cũng được. Ảnh được gửi tới server GPU và xóa khỏi đó khi xong. Nếu nối qua GitHub thì ảnh và giọng đọc nằm trên một nhánh tạm tới khi xong; repo công khai thì ai cũng xem được, nên chỉ dùng ảnh nhân vật AI.</p>
+          <p class="hint">Ảnh đầu tiên ngồi sẵn trong trường quay. Muốn thêm ảnh khác: ảnh nửa người, nhìn thẳng, đủ sáng, cạnh ngắn từ 1080 điểm ảnh. Nền nào cũng được. Ảnh được gửi tới server GPU và xóa khỏi đó khi xong. Nếu nối qua GitHub thì ảnh và giọng đọc nằm trên một nhánh tạm tới khi xong; repo công khai thì ai cũng xem được, nên chỉ dùng ảnh nhân vật AI.</p>
           <label class="check"><input type="checkbox" id="agreed"><span>Ảnh tôi thêm là nhân vật AI, hoặc người trong ảnh đã đồng ý</span></label>
           <label class="upload">Thêm ảnh<input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" disabled></label>
         </div>
@@ -56,7 +56,7 @@
           <button type="button" class="chip" data-top="99">Tất cả</button>
           <button type="button" class="link" id="reset">Lấy lại lời đọc gốc</button>
         </div>
-        <p class="hint">Mở từng tin để sửa lời đọc, mỗi dòng một câu.</p>
+        <p class="hint">Người dẫn đọc đủ phần lời này; trên hình chỉ hiện tiêu đề. Mở từng tin để sửa lời đọc, mỗi dòng một câu.</p>
         <div id="parts"></div>
       </fieldset>
 
@@ -72,7 +72,7 @@
             <option value="1">Vừa</option><option value="1.6">To</option></select></label>
         </div>
         <label class="check"><input type="checkbox" name="listen">
-          <span>Kiểm tra giọng bằng Whisper<small>Phụ đề và khẩu hình khớp hơn, có báo chỗ nghi đọc sai. Lần đầu tải khoảng 1,6 GB.</small></span></label>
+          <span>Kiểm tra giọng bằng Whisper<small>Báo chỗ nghi đọc sai. Với bản hoạt hình, phụ đề và khẩu hình cũng khớp hơn. Lần đầu tải khoảng 1,6 GB.</small></span></label>
         <details>
           <summary>Cách đọc tên riêng</summary>
           <p class="hint">Mỗi dòng một tên, dạng <code>Nvidia = en vi đi a</code>. Phụ đề vẫn hiện tên gốc.</p>
@@ -92,8 +92,8 @@
           <label data-for="hoat-hinh">Màu tóc<select name="hair">
             <option value="nau">Nâu</option><option value="den">Đen</option><option value="hat-de">Hạt dẻ</option></select></label>
         </div>
-        <label class="check"><input type="checkbox" name="images"><span>Đưa ảnh của bài gốc lên bảng, kèm tên nguồn</span></label>
-        <label class="check"><input type="checkbox" name="captions"><span>Hiện phụ đề</span></label>
+        <label class="check"><input type="checkbox" name="images"><span>Hiện ảnh của bài gốc, kèm tên nguồn</span></label>
+        <label class="check" data-for="hoat-hinh"><input type="checkbox" name="captions"><span>Hiện phụ đề</span></label>
       </fieldset>
 
     </form>
