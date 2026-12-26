@@ -135,6 +135,11 @@ def main():
     if torch.cuda.device_count() != 1:
         sys.exit(f"LỖI: worker phải thấy đúng 1 GPU nhưng thấy {torch.cuda.device_count()}")
 
+    total = torch.cuda.get_device_properties(0).total_memory
+    if job.get("budget_gb"):   # GPU chạy chung: quá trần thì chính tiến trình này báo thiếu VRAM, không lấn sang phần của việc khác
+        torch.cuda.set_per_process_memory_fraction(min(1.0, job["budget_gb"] * 2**30 / total), 0)
+        total = min(total, job["budget_gb"] * 2**30)
+
     from src.audio_analysis.wav2vec2 import Wav2Vec2Model
     from transformers import Wav2Vec2FeatureExtractor
 
@@ -146,7 +151,7 @@ def main():
     encoder = Wav2Vec2Model.from_pretrained(
         wav2vec, local_files_only=True, attn_implementation="eager").eval()
     pipeline = load_pipeline(job)
-    share = fit_to_gpu(pipeline, job["size"], torch.cuda.get_device_properties(0).total_memory)
+    share = fit_to_gpu(pipeline, job["size"], total)
     if share < 1:
         print(f"{tag} VRAM không chứa hết model: giữ {share:.0%} trên GPU, phần còn lại ở RAM "
               "(chậm hơn, không giảm chất lượng)", flush=True)

@@ -19,6 +19,7 @@ import kich_ban
 import server
 import gpu_tu_xa   # jobs đã thêm thư mục mc/ vào đường dẫn
 import nguoi_that
+import gpu
 import viec
 
 PAGE = {"issue": {"week": "2026-W52", "meeting": "Giao ban thứ hai, 28/12/2026"}, "fields": ["AI", "An ninh mạng"],
@@ -168,6 +169,24 @@ class Gpu(unittest.TestCase):
     def test_ram_limits_gpus(self):
         for free, count in ((500, 4), (250, 2), (60, 1)):
             self.assertEqual(viec.fit_ram(4, f"MemTotal: 1 kB\nMemAvailable: {free * 2**20} kB\n"), count)
+
+    def test_busy_node(self):
+        used = (45273, 53239, 35801, 29997, 63845, 51129, 78575, 78575)
+
+        def smi(*args):
+            if "compute-apps" in args[0]:
+                return [[f"u{i}", "1"] for i in range(8)]
+            if "ecc" in args[0]:
+                return [[f"u{i}", "0"] for i in range(8)]
+            if "memory.total" in args[0]:
+                return [[str(i), f"u{i}", "81920", str(m)] for i, m in enumerate(used)]
+            return [[str(i), f"u{i}", str(m), "95"] for i, m in enumerate(used)]
+        with mock.patch.object(gpu, "_smi", smi):
+            self.assertEqual(gpu.candidates(), [])
+            self.assertEqual(gpu.candidates(share=True), [(3, "u3", 45), (2, "u2", 40)])
+            self.assertEqual(gpu.candidates([3], True), [(3, "u3", 45)])
+            with gpu.acquire(4, [3, 2], True) as cards:
+                self.assertEqual([c[0] for c in cards], [3, 2])
 
     def test_settings(self):
         def read(**values):

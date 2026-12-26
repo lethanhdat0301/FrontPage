@@ -47,7 +47,7 @@ Giọng đọc dùng VieNeu, chạy miễn phí trên máy. Mặc định là Tr
 3. Chép `video/.env.example` thành `video/.env`, điền `GPU_HOST`. Đã có sẵn model thì điền thêm `GPU_MODELS_DIR`.
 4. Kiểm tra: `video\.venv\Scripts\python video\mc\gpu_tu_xa.py kiem-tra`
 
-Lần đầu server tự cài môi trường và tải khoảng 93 GB model vào `GPU_DIR`. Chỉ dùng GPU không có tiến trình nào, chưa có thì chờ. Mất kết nối thì server vẫn làm; bấm dựng lại với đúng thiết lập cũ để theo dõi tiếp. Nút Dừng dừng cả việc trên server. Hình lấy về được giữ lại, nên dựng lại cùng video không tốn GPU lần nữa.
+Lần đầu server tự cài môi trường và tải khoảng 93 GB model vào `GPU_DIR`. Mặc định chỉ dùng GPU không có tiến trình nào, chưa có thì chờ. Đặt `GPU_SHARE=1` để chạy chung trên GPU còn trống từ 45 GB VRAM, có trần bộ nhớ. Mất kết nối thì server vẫn làm; bấm dựng lại với đúng thiết lập cũ để theo dõi tiếp. Nút Dừng dừng cả việc trên server. Hình lấy về được giữ lại, nên dựng lại cùng video không tốn GPU lần nữa.
 
 - Lời đọc gốc giống AutoVTV. Con số, ảnh và số nguồn trên bảng lấy từ `web/issue.js`; sửa lời đọc không làm đổi bảng, trừ câu "Tin do N nguồn đưa".
 - Tên riêng đọc theo `video/phat-am.json`, sửa được ngay trên trang. Một chỗ cụ thể thì viết `{chữ hiện|cách đọc}` trong lời đọc.

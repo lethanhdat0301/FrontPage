@@ -34,6 +34,7 @@ def cau_hinh():
             values[key.strip()] = value.strip().strip("\"'")
     get = lambda key, default="": os.environ.get(key) or values.get(key) or default
     c = {"host": get("GPU_HOST"), "dir": get("GPU_DIR", "~/tech-pulse-video").rstrip("/"), "models": get("GPU_MODELS_DIR"),
+         "share": get("GPU_SHARE", "0") == "1",
          "ssh": shlex.split(get("GPU_SSH", "ssh"), posix=os.name != "nt")}
     if not c["host"]:
         raise LoiMayChu("chưa có GPU_HOST trong video/.env")
@@ -117,7 +118,7 @@ def chay(ma, photo, doan, options, ra):
     if goi(c, f"if {song}; then echo co; fi").strip() == b"co":
         print("  việc này đang chạy trên server, theo dõi tiếp", flush=True)
     else:
-        job = {**options, "gpus": c["gpus"], "allowed": c["allowed"], "models": c["models"],
+        job = {**options, "gpus": c["gpus"], "allowed": c["allowed"], "share": c["share"], "models": c["models"],
                "doan": [[name, frames] for name, _, frames in doan]}
         files = [*_ma_nguon(), (f"viec/{ma}/viec.json", json.dumps(job).encode()), (f"viec/{ma}/anh.jpg", photo),
                  *((f"viec/{ma}/{name}.wav", wav) for name, wav, _ in doan)]

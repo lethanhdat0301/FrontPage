@@ -44,9 +44,9 @@ def share_out(segments, count):
 def run_workers(cards, queues, job, folder):
     workers = []
     try:
-        for (index, uuid), queue in zip(cards, queues):
+        for (index, uuid, budget), queue in zip(cards, queues):
             path = folder / f"worker-{index}.json"
-            path.write_text(json.dumps({**job, "gpu_index": index, "segments": queue, "lora": LORA}), "utf-8")
+            path.write_text(json.dumps({**job, "gpu_index": index, "budget_gb": budget, "segments": queue, "lora": LORA}), "utf-8")
             workers.append(subprocess.Popen([sys.executable, str(HERE / "worker.py"), str(path)],
                                             env={**os.environ, "CUDA_VISIBLE_DEVICES": uuid},   # chỉ thấy đúng GPU được cấp
                                             preexec_fn=die_with_parent))
@@ -81,8 +81,8 @@ def main():
     want = fit_ram(asked, Path("/proc/meminfo").read_text())
     if want < asked:
         print(f"RAM trống chỉ đủ cho {want} GPU chạy cùng lúc", flush=True)
-    with gpu.acquire(want, job.pop("allowed")) as cards:
-        print(f"Dùng GPU {', '.join(str(index) for index, _ in cards)} cho {len(segments)} đoạn", flush=True)
+    with gpu.acquire(want, job.pop("allowed"), job.pop("share")) as cards:
+        print(f"Dùng GPU {', '.join(str(index) for index, *_ in cards)} cho {len(segments)} đoạn", flush=True)
         run_workers(cards, share_out(segments, len(cards)), job, folder)
     missing = [s["number"] for s in segments if not Path(s["video"]).is_file()]
     if missing:
