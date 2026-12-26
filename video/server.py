@@ -5,6 +5,8 @@
 Phục vụ thư mục web/ như `python -m http.server`, thêm các địa chỉ /api/video/... cho trang tạo video.
 """
 import argparse
+import hashlib
+import io
 import json
 import os
 import re
@@ -15,23 +17,47 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from PIL import Image
+
 import jobs
 import kich_ban
+from jobs import gpu_tu_xa
 
 ROOT = Path(__file__).resolve().parent
-MAX_JSON = 1_000_000
+MAX_JSON, MAX_PHOTO = 1_000_000, 25_000_000
+PHOTO_TYPES = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 STEPS = ("giong", "xem", "video")
-VOICES = [  # giọng nữ của VieNeu, vì MC là nữ: tên, miền, kiểu đọc
-    ("Mai Anh", "Bắc", "tin tức"), ("Thùy Dung", "Nam", "tin tức"), ("Trúc Ly", "Bắc", "tự nhiên"),
+FEMALE = [  # giọng VieNeu: tên, miền, kiểu đọc. MC hoạt hình là nữ nên chỉ dùng nhóm này
+    ("Trúc Ly", "Bắc", "tự nhiên"), ("Mai Anh", "Bắc", "tin tức"), ("Thùy Dung", "Nam", "tin tức"),
     ("Ngọc Huyền", "Bắc", "tự nhiên"), ("Đoan Trang", "Bắc", "tự nhiên"), ("Ngọc Trân", "Trung", "tự nhiên"),
     ("Ngọc Linh", "Bắc", "kể chuyện"), ("Thục Đoan", "Nam", "kể chuyện"), ("Quỳnh Anh", "Bắc", "đọc truyện"),
     ("Mỹ Duyên", "Nam", "đọc truyện"), ("Kim Thanh", "Nam", "đọc truyện")]
+MALE = [
+    ("Minh Đức", "Bắc", "tin tức"), ("Minh Triết", "Nam", "tin tức"), ("Hải Đăng", "Bắc", "tự nhiên"),
+    ("Phạm Tuyên", "Bắc", "tự nhiên"), ("Xuân Vĩnh", "Bắc", "tự nhiên"), ("Quốc Tuấn", "Bắc", "tự nhiên"),
+    ("Quang Sơn", "Trung", "tự nhiên"), ("Adam", "Nam", "tự nhiên"), ("Thiện Minh", "Bắc", "kể chuyện"),
+    ("Thanh Bình", "Bắc", "kể chuyện"), ("Thái Sơn", "Nam", "kể chuyện"), ("Đức Trí", "Nam", "đọc truyện")]
 current, start_lock = None, threading.Lock()
 
 
 class BadRequest(ValueError):
     pass
+
+
+def photos():
+    """Ảnh người dẫn: ảnh có sẵn đứng đầu, rồi tới ảnh đã thêm, mới nhất trước."""
+    added = [p for p in jobs.INPUT.iterdir() if p.suffix in PHOTO_TYPES.values()] if jobs.INPUT.is_dir() else []
+    return [jobs.DEFAULT_PHOTO, *(p.name for p in sorted(added, key=lambda p: -p.stat().st_mtime))]
+
+
+def server_problem():
+    """Lý do chưa dùng được server GPU, chỉ xét cấu hình. Rỗng là được."""
+    try:
+        gpu_tu_xa.cau_hinh()
+    except gpu_tu_xa.LoiMayChu as error:
+        return str(error)
+    return "" if shutil.which(gpu_tu_xa.cau_hinh()["ssh"][0]) else "máy này chưa có lệnh ssh"
 
 
 def missing_tools():
@@ -46,7 +72,9 @@ def missing_tools():
 
 def state():
     return {"week": kich_ban.load_issue(jobs.ISSUE)["issue"]["week"],
-            "voices": [dict(zip(("name", "region", "style"), v)) for v in VOICES],
+            "voices": [{"gender": gender, **dict(zip(("name", "region", "style"), v))}
+                       for gender, group in (("nữ", FEMALE), ("nam", MALE)) for v in group],
+            "photos": photos(), "gpu": server_problem(),
             "words": json.loads((ROOT / "phat-am.json").read_text("utf-8")),
             "missing": missing_tools(),
             "job": current.view() if current else None, "videos": jobs.finished()}
@@ -114,8 +142,12 @@ def make_job(data):
         raise BadRequest("Thiếu thiết lập.")
     if step != "giong" and missing_tools():
         raise BadRequest("Máy còn thiếu: " + ", ".join(missing_tools()) + ".")
-    settings = {"title": text(given, "title", 90), "words": read_words(given),
-                "voice": choice(given, "voice", [v[0] for v in VOICES]),
+    presenter = choice(given, "presenter", ("that", "hoat-hinh"))
+    if presenter == "that" and step == "video" and server_problem():
+        raise BadRequest(f"Chưa dùng được server GPU: {server_problem()}.")
+    settings = {"presenter": presenter, "photo": choice(given, "photo", photos()),
+                "mode": choice(given, "mode", ("fast", "quality")), "title": text(given, "title", 90), "words": read_words(given),
+                "voice": choice(given, "voice", [v[0] for v in (FEMALE if presenter == "hoat-hinh" else FEMALE + MALE)]),
                 "pitch": number(given, "pitch", 0.9, 1.2), "music": number(given, "music", 0, 2),
                 "shirt": choice(given, "shirt", ("xanh", "do", "xanh-la", "tim", "trang", "den")),
                 "hair": choice(given, "hair", ("nau", "den", "hat-de")),
@@ -133,6 +165,22 @@ def start(data):
         current = make_job(data)
         current.thread.start()
     return current.view()
+
+
+def save_photo(data):
+    try:
+        image = Image.open(io.BytesIO(data))
+        image.load()
+    except (OSError, Image.DecompressionBombError) as error:
+        raise BadRequest("Không đọc được ảnh này.") from error
+    if image.format not in PHOTO_TYPES:
+        raise BadRequest("Chỉ nhận ảnh JPG, PNG hoặc WEBP.")
+    if min(image.size) < 480:
+        raise BadRequest(f"Ảnh quá nhỏ ({image.width}x{image.height}), cạnh ngắn cần từ 480 điểm ảnh.")
+    jobs.INPUT.mkdir(exist_ok=True)
+    name = hashlib.sha256(data).hexdigest()[:12] + PHOTO_TYPES[image.format]
+    (jobs.INPUT / name).write_bytes(data)
+    return {"name": name, "photos": photos()}
 
 
 # --- HTTP ---------------------------------------------------------------------
@@ -181,6 +229,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(state())
         if route == ["job"]:
             return self.reply({"job": current.view() if current else None})
+        if len(route) == 2 and route[0] == "photo" and route[1] in photos():
+            return self.send_media(jobs.photo_path(route[1]))
         if len(route) == 3 and route[0] == "file" and NAME.fullmatch(route[1]):
             target = jobs.file_path(route[1], route[2])
             if target and target.is_file():
@@ -192,6 +242,8 @@ class Handler(SimpleHTTPRequestHandler):
             if not self.local():
                 return self.reply({"error": "Chỉ dùng được trên chính máy này."}, 403)
             kind, path = self.headers.get_content_type(), urlsplit(self.path).path
+            if path == "/api/video/photo" and kind.startswith("image/"):
+                return self.reply(save_photo(self.body(MAX_PHOTO)))
             if kind != "application/json":
                 return self.reply({"error": "Yêu cầu không hợp lệ."}, 415)
             data = json.loads(self.body(MAX_JSON) or b"{}")

@@ -239,7 +239,7 @@ def du_lieu(P, W, kb, doc_lai=False):
     D = {"dai": dai, "env": [round(float(x), 2) for x in e], "tu": [x[:3] for m in marks for x in m["tu"]],
          "cau": [{"start": m["start"], "end": m["end"]} for m in marks], "caps": caps if kb.get("hien_phu_de", True) else [], "canh": canh,
          "tieu_de": kb.get("tieu_de", ""), "phu_de": kb.get("phu_de", ""), "nhan": kb.get("nhan", "Phóng viên AI"),
-         "nguoi": kb.get("nguoi", {})}
+         "nguoi": kb.get("nguoi", {}), "that": bool(kb.get("that"))}
     for x in ("mc.js", "canh.js", "bang.js", "trang.html"):
         shutil.copy(MC / "assets" / x, W / x)
     rieng = P / "rieng.js"
@@ -285,6 +285,21 @@ def tron_tieng(W, D, nhac=1.0):
     sf.write(W / "tieng.wav", np.clip(voice / np.abs(voice).max() * .8 + (nen + fx * .6) * nhac, -1, 1), SR)
 
 
+def nguoi_dan(P, W, D, kb, that):
+    """Chuẩn bị hình người dẫn như thật. that=False: chỉ một hình đứng yên để xem bố cục."""
+    shutil.rmtree(W / "nguoi", ignore_errors=True)
+    if not kb.get("that"):
+        return
+    import gpu_tu_xa, nguoi_that
+    try:
+        if that:
+            nguoi_that.tao(W, D, P / kb["that"]["anh"], kb["that"].get("che_do", "fast"))
+        else:
+            nguoi_that.xem_truoc(W, P / kb["that"]["anh"])
+    except (gpu_tu_xa.LoiMayChu, OSError, ValueError) as e:
+        dung(str(e))
+
+
 def chup(W, D, luc=None):
     r = subprocess.run(["node", MC / "dung.mjs", W, MC.parent, str(D["dai"])] + ([",".join(map(str, luc))] if luc else []))
     if r.returncode:
@@ -310,16 +325,17 @@ def main():
                          | {round(min(c["b"], D["dai"]) - .5, 2) for c in D["canh"]})
             if len(luc) > 24:
                 luc = [luc[round(i * (len(luc) - 1) / 23)] for i in range(24)]
-        chup(W, D, luc)
+        nguoi_dan(P, W, D, kb, False); chup(W, D, luc)
         cot = 1 if len(luc) == 1 else 2 if len(luc) <= 4 else 3 if len(luc) <= 9 else 4
         subprocess.run([FF, "-y", "-loglevel", "error", "-i", W / "xem/%05d.jpg", "-vf",
                         f"scale={1920 if cot == 1 else 2560 // cot // 2 * 2}:-2:flags=lanczos,tile={cot}x{-(-len(luc) // cot)}", "-frames:v", "1", P / "xem.png"], check=True)
         print("Xem:", P / "xem.png", "| trái sang phải, trên xuống:", luc)
     else:
-        can = D["dai"] * 25 * .45e6                    # mỗi khung hình JPEG khoảng 0,3-0,4 MB, xóa sau khi ghép xong
+        can = D["dai"] * 25 * .6e6                     # mỗi khung hình khoảng 0,3-0,5 MB, xóa sau khi ghép xong
         if shutil.disk_usage(W).free < can + 1e9:
             dung(f"ổ đĩa cần trống khoảng {can / 1e9 + 1:.0f} GB để dựng video này")
-        tron_tieng(W, D, float(kb.get("nhac", 1))); chup(W, D); ra, tam = P / (P.name + ".mp4"), W / "ghep.mp4"
+        tron_tieng(W, D, float(kb.get("nhac", 1))); nguoi_dan(P, W, D, kb, True)
+        print("  vẽ khung hình...", flush=True); chup(W, D); ra, tam = P / (P.name + ".mp4"), W / "ghep.mp4"
         print("  ghép hình và tiếng...", flush=True)
         subprocess.run([FF, "-y", "-loglevel", "error", "-framerate", "25", "-i", W / "khung/%05d.jpg", "-i", W / "tieng.wav",
                         "-vf", f"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fade=out:st={D['dai'] - .5:.2f}:d=0.5",
@@ -327,7 +343,7 @@ def main():
                         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k",
                         "-t", str(D["dai"]), "-metadata", "comment=AI-generated content / Noi dung tao boi AI", "-movflags", "+faststart", tam], check=True)
         tam.replace(ra)
-        shutil.rmtree(W / "khung")
+        shutil.rmtree(W / "khung"); shutil.rmtree(W / "nguoi", ignore_errors=True)
         print("Xong:", ra, f"({D['dai']} giây)")
 
 

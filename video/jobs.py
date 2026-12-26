@@ -18,8 +18,13 @@ from PIL import Image
 
 import kich_ban
 
+MC = Path(__file__).resolve().parent / "mc"
+sys.path.insert(0, str(MC))
+import gpu_tu_xa
+
 ROOT = Path(__file__).resolve().parent
-OUTPUT, WORK = ROOT / "output", ROOT / "work"
+OUTPUT, WORK, INPUT = ROOT / "output", ROOT / "work", ROOT / "input"
+DEFAULT_PHOTO = "mc-ao.jpg"     # nhân vật do AI tạo, có sẵn trong mc/assets
 ISSUE = ROOT.parent / "web" / "issue.js"
 FRAMES = re.compile(r"^\s*(\d+)/(\d+)$")
 MAX_IMAGE = 15_000_000
@@ -105,6 +110,18 @@ class Job:
                 subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
             else:
                 os.killpg(process.pid, signal.SIGTERM)
+        threading.Thread(target=self._stop_server, daemon=True).start()
+
+    def _stop_server(self):
+        """Việc trên server GPU chạy tách khỏi máy này nên phải dừng riêng, để trả GPU."""
+        note = self.folder / "lam-viec" / "viec-gpu"
+        if note.is_file():
+            try:
+                gpu_tu_xa.dung_viec(note.read_text("utf-8"))
+                note.unlink()
+                self.say("Đã dừng việc trên server GPU.")
+            except (gpu_tu_xa.LoiMayChu, OSError) as error:
+                self.say(f"Chưa dừng được việc trên server GPU: {error}")
 
     def view(self):
         return {"id": self.folder.name, "step": self.step, "title": self.title,
@@ -134,13 +151,17 @@ def finished():
     return sorted(result, key=lambda v: -v["files"]["video"])
 
 
+def photo_path(name):
+    return MC / "assets" / name if name == DEFAULT_PHOTO else INPUT / name
+
+
 def _write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, "utf-8")
 
 
 def make(page, parts, settings, step, renew):
-    """Một việc: đọc giọng, xem trước hoặc dựng video có MC do Claude vẽ bằng code (thư mục mc/)."""
+    """Một việc: đọc giọng, xem trước hoặc dựng video. Trường quay và bảng do Claude vẽ bằng code (thư mục mc/)."""
     folder = OUTPUT / video_id(kich_ban.week_number(page["issue"]), parts, settings)
 
     def work(job):
@@ -157,7 +178,9 @@ def make(page, parts, settings, step, renew):
                 except (OSError, requests.RequestException, Image.DecompressionBombError) as error:
                     job.say(f"Không lấy được ảnh của {story['image']['source']} cho tin \"{story['short']}\", "
                             f"tin này dùng bảng chữ ({type(error).__name__}).")
-        script = kich_ban.build(page, parts, settings, images)
+        if settings["presenter"] == "that":
+            shutil.copyfile(photo_path(settings["photo"]), folder / f"nguoi-dan{Path(settings['photo']).suffix}")
+        script = kich_ban.build(page, parts, {**settings, "photo_file": f"nguoi-dan{Path(settings['photo']).suffix}"}, images)
         _write(folder / "kich-ban.json", json.dumps(script, ensure_ascii=False, indent=1))
         _write(folder / "thong-tin.json", json.dumps(
             {"title": settings["title"], "stories": sum(p["id"] is not None for p in parts)}, ensure_ascii=False))

@@ -26,15 +26,19 @@
 
   let server = null, job = null, timer = 0, sending = false, shownJob = '';
   const memory = `tech-pulse-video:${page.issue.week}`;
-  const state = { on: ['mo', ...storyKeys.slice(0, 5), 'ket'], text: {}, open: '', form: {}, voice: '' };
+  const state = { on: ['mo', ...storyKeys.slice(0, 5), 'ket'], text: {}, open: '', form: {}, voice: {}, photo: '' };
   try { Object.assign(state, JSON.parse(localStorage.getItem(memory)) || {}); } catch (error) { /* bản nhớ hỏng thì dùng mặc định */ }
   const save = () => { try { localStorage.setItem(memory, JSON.stringify(state)); } catch (error) { /* trình duyệt chặn thì thôi */ } };
 
+  if (typeof state.voice !== 'object') state.voice = {};   // bản nhớ cũ chỉ có một giọng
+
   const DEFAULTS = {
-    pitch: '1.06', music: '1', listen: true, title: `Bản tin công nghệ tuần ${week}`, shirt: 'xanh', hair: 'nau',
+    presenter: 'that', mode: 'fast',
+    pitch: '1', music: '1', listen: true, title: `Bản tin công nghệ tuần ${week}`, shirt: 'xanh', hair: 'nau',
     images: true, captions: true
   };
 
+  const presenter = () => form.elements.presenter.value;
   const textOf = (p) => state.text[p.key] ?? p.lines.join('\n');
   const linesOf = (p) => textOf(p).split('\n').map((l) => l.trim()).filter(Boolean);
   const chosen = () => parts.filter((p) => state.on.includes(p.key) && linesOf(p).length);
@@ -55,9 +59,25 @@
   }
 
   function drawVoices() {
-    const select = form.elements.voice;
-    select.innerHTML = server.voices.map((v) => `<option value="${esc(v.name)}">${esc(v.name)} (miền ${v.region}, ${v.style})</option>`).join('');
-    select.value = server.voices.some((v) => v.name === state.voice) ? state.voice : 'Mai Anh';
+    const select = form.elements.voice, list = server.voices.filter((v) => presenter() === 'that' || v.gender === 'nữ');
+    select.innerHTML = list.map((v) => `<option value="${esc(v.name)}">${esc(v.name)} (${v.gender}, miền ${v.region}, ${v.style})</option>`).join('');
+    select.value = list.some((v) => v.name === state.voice[presenter()]) ? state.voice[presenter()] : 'Trúc Ly';   // giọng nữ trẻ, sáng nhất trong các giọng miền Bắc
+  }
+
+  function drawPhotos() {
+    if (!server.photos.includes(state.photo)) state.photo = server.photos[0];
+    $('photos').innerHTML = server.photos.map((name, i) => `<label class="photo"><input type="radio" name="photo" value="${esc(name)}"${name === state.photo ? ' checked' : ''} aria-label="Ảnh ${i + 1}"><img src="/api/video/photo/${encodeURIComponent(name)}" alt=""></label>`).join('');
+  }
+
+  function drawPresenter() {
+    form.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== presenter(); });
+    drawVoices();
+    const lack = [];
+    if (server.missing.length) lack.push(`Chưa dựng được hình, máy còn thiếu: ${esc(server.missing.join(', '))}.`);
+    if (presenter() === 'that' && server.gpu) lack.push(`Chưa dựng được video người thật: ${esc(server.gpu)}. Chép <code>video/.env.example</code> thành <code>video/.env</code>, điền server GPU rồi tải lại trang. Đọc thử giọng và xem trước hình vẫn dùng được.`);
+    $('notice').innerHTML = lack.join('<br>');
+    $('notice').hidden = !lack.length;
+    drawRun();
   }
 
   const clock = (s) => (s < 60 ? `${Math.round(s)} giây` : `${Math.floor(s / 60)} phút ${Math.round(s % 60)} giây`);
@@ -65,10 +85,10 @@
   function drawRun() {
     const picked = chosen(), stories = picked.filter((p) => p.id !== null).length;
     const lines = picked.flatMap(linesOf);
-    const seconds = lines.reduce((sum, l) => sum + l.replace(/\{([^|{}]+)\|[^|{}]+\}/g, '$1').split(/\s+/).length / 3.6 + 0.45, 0);
-    $('estimate').innerHTML = stories ? `<b>${stories} tin, khoảng ${clock(seconds)}</b>Dựng miễn phí trên máy này.` : '<b>Chưa chọn tin nào</b>Đánh dấu ít nhất một tin.';
+    const seconds = lines.reduce((sum, l) => sum + l.replace(/\{([^|{}]+)\|[^|{}]+\}/g, '$1').split(/\s+/).length / 4.5 + 0.45, 0);
+    $('estimate').innerHTML = stories ? `<b>${stories} tin, khoảng ${clock(seconds)}</b>${presenter() === 'that' ? 'Người dẫn tạo trên server GPU. Ảnh xem trước để người đứng yên.' : 'Dựng miễn phí trên máy này.'}` : '<b>Chưa chọn tin nào</b>Đánh dấu ít nhất một tin.';
     const busy = sending || (job && job.state === 'running');
-    $('actions').innerHTML = ['giong', 'xem', 'video'].map((s) => `<button type="button" class="btn${s === 'video' ? ' main' : ''}" data-step="${s}"${busy || !stories || (s !== 'giong' && server.missing.length) ? ' disabled' : ''}>${STEP[s]}</button>`).join('');
+    $('actions').innerHTML = ['giong', 'xem', 'video'].map((s) => `<button type="button" class="btn${s === 'video' ? ' main' : ''}" data-step="${s}"${busy || !stories || (s !== 'giong' && server.missing.length) || (s === 'video' && presenter() === 'that' && server.gpu) ? ' disabled' : ''}>${STEP[s]}</button>`).join('');
   }
 
   const url = (id, name, time) => `/api/video/file/${id}/${name}?${time}`;
@@ -96,7 +116,7 @@
     const bar = box.querySelector('progress');
     if (bar) { if (job.progress === null) bar.removeAttribute('value'); else bar.value = job.progress; }
     box.querySelector('.now').textContent = running
-      ? `${job.progress === null ? last.trim() : `Vẽ khung hình ${Math.round(job.progress * 100)}%`} (${clock(job.seconds)})`
+      ? `${last.trim()}${job.progress === null ? '' : ` ${Math.round(job.progress * 100)}%`} (${clock(job.seconds)})`
       : job.state === 'failed' ? last.trim() : `Mất ${clock(job.seconds)}.`;
     const log = box.querySelector('.log'), text = job.log.join('\n');
     if (log.textContent !== text) { log.textContent = text; log.scrollTop = log.scrollHeight; }
@@ -132,7 +152,7 @@
       if (at < 1 || !name || !read) throw new Error(`Cách đọc chưa đúng dạng "Tên = cách đọc": ${line.trim()}`);
       words[name] = read;
     });
-    return { title: f.title.value, words, voice: f.voice.value,
+    return { presenter: presenter(), photo: state.photo, mode: f.mode.value, title: f.title.value, words, voice: f.voice.value,
       pitch: Number(f.pitch.value), music: Number(f.music.value), shirt: f.shirt.value, hair: f.hair.value,
       captions: f.captions.checked, images: f.images.checked, listen: f.listen.checked };
   }
@@ -177,10 +197,12 @@
       state.on = t.checked ? [...state.on, t.dataset.on] : state.on.filter((k) => k !== t.dataset.on);
       t.closest('.part').classList.toggle('off', !t.checked);
     } else if (t.dataset.text) state.text[t.dataset.text] = t.value;
-    else if (t.name === 'voice') state.voice = t.value;
+    else if (t.name === 'voice') state.voice[presenter()] = t.value;
+    else if (t.name === 'photo') state.photo = t.value;
     else if (t.name) state.form[t.name] = t.type === 'checkbox' ? t.checked : t.value;
     save();
-    drawRun();
+    if (t.id === 'agreed') $('photo-file').disabled = !t.checked;
+    if (t.name === 'presenter') drawPresenter(); else drawRun();
   });
   form.addEventListener('click', (e) => {
     const top = e.target.closest('[data-top]'), open = e.target.closest('[data-open]');
@@ -194,6 +216,19 @@
     drawParts();
     drawRun();
     if (open) { const box = form.querySelector('textarea[data-text]') || form.querySelector(`[data-open="${open.dataset.open}"]`); box.focus({ preventScroll: true }); }
+  });
+  $('photo-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = await api('photo', { method: 'POST', headers: { 'Content-Type': file.type || 'image/jpeg' }, body: file });
+      server.photos = data.photos;
+      state.photo = data.name;
+      save();
+      drawPhotos();
+      fail();
+    } catch (error) { fail(error); }
+    e.target.value = '';
   });
   document.querySelector('.panel').addEventListener('click', async (e) => {
     const step = e.target.closest('[data-step]');
@@ -219,9 +254,8 @@
       if (field.type === 'checkbox') field.checked = value; else field.value = value;
     });
     drawParts();
-    drawVoices();
-    if (server.missing.length) notice(`Chưa dựng được hình, máy còn thiếu: ${esc(server.missing.join(', '))}.`);
-    drawRun();
+    drawPhotos();
+    drawPresenter();
     drawMade();
     $('studio').hidden = false;
     job = server.job;

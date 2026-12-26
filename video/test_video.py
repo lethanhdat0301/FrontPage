@@ -1,6 +1,8 @@
 """Test phần tạo video, không cần mạng, không tạo giọng: video/.venv/Scripts/python -m unittest discover video"""
 import http.client
+import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -9,17 +11,22 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from PIL import Image
+
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent / "gpu")]
 import jobs
 import kich_ban
 import server
+import gpu_tu_xa   # jobs đã thêm thư mục mc/ vào đường dẫn
+import nguoi_that
+import viec
 
 PAGE = {"issue": {"week": "2026-W52", "meeting": "Giao ban thứ hai, 28/12/2026"}, "fields": ["AI", "An ninh mạng"],
         "stories": [
             {"id": 1, "field": 1, "short": "Tấn công", "title": "Tấn công tăng", "sources": 5,
              "number": {"value": "31 lần", "meaning": "mức tăng"}, "image": {"url": "https://a/b.jpg", "source": "CNBC"}},
             {"id": 2, "field": 0, "short": "Tác nhân", "title": "Tác nhân AI", "sources": 7}]}
-MC = {"title": "Bản tin", "words": {"AI": "ây ai"}, "voice": "Mai Anh", "pitch": 1.06, "music": 1, "shirt": "xanh",
+MC = {"presenter": "hoat-hinh", "photo": "mc-ao.jpg", "mode": "fast", "title": "Bản tin", "words": {"AI": "ây ai"}, "voice": "Mai Anh", "pitch": 1.06, "music": 1, "shirt": "xanh",
       "hair": "nau", "captions": True, "images": True, "listen": True}
 
 
@@ -94,7 +101,7 @@ class Requests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
         for patch in (mock.patch.object(kich_ban, "load_issue", lambda path: PAGE),
-                      mock.patch.object(jobs, "OUTPUT", root / "output"),
+                      mock.patch.object(jobs, "OUTPUT", root / "output"), mock.patch.object(jobs, "INPUT", root / "input"),
                       mock.patch.object(server, "missing_tools", lambda: [])):
             patch.start()
             self.addCleanup(patch.stop)
@@ -118,6 +125,59 @@ class Requests(unittest.TestCase):
         with mock.patch.object(server, "missing_tools", lambda: ["Node.js"]):
             self.refuse("Node.js", step="video")
             server.make_job(request(step="giong"))
+
+    def test_real_presenter(self):
+        real = {**MC, "presenter": "that", "voice": "Minh Đức"}
+        with mock.patch.object(server, "server_problem", lambda: "chưa có GPU_HOST"):
+            self.refuse("GPU_HOST", step="video", settings=real)
+            server.make_job(request(step="xem", settings=real))
+        with mock.patch.object(server, "server_problem", lambda: ""):
+            server.make_job(request(step="video", settings=real))
+        self.refuse("photo", settings={**real, "photo": "../.env"})
+
+    def test_photo(self):
+        def image(size):
+            data = io.BytesIO()
+            Image.new("RGB", size).save(data, "PNG")
+            return data.getvalue()
+        name = server.save_photo(image((600, 800)))["name"]
+        self.assertEqual(server.save_photo(image((600, 800)))["photos"], [jobs.DEFAULT_PHOTO, name])
+        for bad in (image((100, 100)), b"khong phai anh"):
+            with self.assertRaises(server.BadRequest):
+                server.save_photo(bad)
+
+
+class Gpu(unittest.TestCase):
+    def test_segments_cover_everything_and_cut_at_pauses(self):
+        lines = [(i * 6 + .5, i * 6 + 5.8) for i in range(30)]
+        scenes = [0, *(i * 6 + .2 for i in range(3, 30, 3))]
+        parts = nguoi_that.chia_doan(4500, scenes, lines)
+        self.assertEqual((parts[0][0], parts[-1][1]), (0, 4500))
+        self.assertTrue(all(a[1] == b[0] for a, b in zip(parts, parts[1:])))
+        self.assertTrue(all(100 <= b - a <= 1000 for a, b in parts))
+        self.assertTrue(all(a in [round(t * 25) for t in scenes] for a, _ in parts))
+
+    def test_short_or_unbroken_speech_is_one_segment(self):
+        self.assertEqual(nguoi_that.chia_doan(200, [0], [(.5, 7)]), [(0, 200)])
+        self.assertEqual(nguoi_that.chia_doan(2000, [0], [(.5, 79)]), [(0, 2000)])
+
+    def test_share_out(self):
+        queues = viec.share_out([{"frames": f} for f in (900, 500, 400, 100)], 2)
+        self.assertEqual([sum(s["frames"] for s in q) for q in queues], [1000, 900])
+
+    def test_ram_limits_gpus(self):
+        for free, count in ((500, 4), (250, 2), (60, 1)):
+            self.assertEqual(viec.fit_ram(4, f"MemTotal: 1 kB\nMemAvailable: {free * 2**20} kB\n"), count)
+
+    def test_settings(self):
+        def read(**values):
+            with mock.patch.object(gpu_tu_xa, "VIDEO", Path("khong-co")), mock.patch.dict(os.environ, values, clear=True):
+                return gpu_tu_xa.cau_hinh()
+        self.assertEqual(read(GPU_HOST="me@10.0.0.1", GPU_ALLOWED="0, 2")["allowed"], [0, 2])
+        for bad in ({}, {"GPU_HOST": "-oProxyCommand=x"}, {"GPU_HOST": "a", "GPU_DIR": "~/x; rm -rf ~"},
+                    {"GPU_HOST": "a", "GPU_DIR": "/"}, {"GPU_HOST": "a", "GPU_COUNT": "x"}):
+            with self.assertRaises(gpu_tu_xa.LoiMayChu):
+                read(**bad)
 
 
 class Http(unittest.TestCase):

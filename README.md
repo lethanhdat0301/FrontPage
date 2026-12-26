@@ -33,7 +33,21 @@ Linux, macOS: `bash video/run.sh`. Lệnh này thay cho `python -m http.server`:
 
 Trên trang: chọn tin, sửa lời đọc, chọn giọng và hình, rồi **Đọc thử giọng**, **Xem trước hình** và **Dựng video**.
 
-Người dẫn là MC hoạt hình do Claude vẽ bằng code (`video/mc/`), có bảng, ảnh tin và phụ đề. Hình và giọng đều dựng miễn phí trên máy, không cần khóa API. Claude không tạo được tiếng nói nên giọng đọc dùng VieNeu, một model tiếng Việt chạy trên máy.
+Trường quay, bảng và phụ đề do Claude vẽ bằng code (`video/mc/`). Người dẫn có hai kiểu:
+
+- **Như người thật:** InfiniteTalk trên server GPU cho một ảnh chân dung nói theo giọng đọc, máy này tách nền rồi ghép vào trường quay. Ảnh có sẵn là nhân vật do AI tạo; chỉ thêm ảnh nhân vật AI hoặc người đã đồng ý.
+- **Hoạt hình:** vẽ bằng code, không cần GPU.
+
+Giọng đọc dùng VieNeu, chạy miễn phí trên máy. Mặc định là Trúc Ly (nữ, miền Bắc).
+
+#### Nối với server GPU
+
+1. Server cần Linux x86_64, GPU NVIDIA từ 40 GB, khoảng 120 GB đĩa và 120 GB RAM trống cho mỗi GPU đang chạy (ước tính).
+2. Máy này phải `ssh` vào server được bằng khóa, không hỏi mật khẩu.
+3. Chép `video/.env.example` thành `video/.env`, điền `GPU_HOST`. Đã có sẵn model thì điền thêm `GPU_MODELS_DIR`.
+4. Kiểm tra: `video\.venv\Scripts\python video\mc\gpu_tu_xa.py kiem-tra`
+
+Lần đầu server tự cài môi trường và tải khoảng 93 GB model vào `GPU_DIR`. Chỉ dùng GPU không có tiến trình nào, chưa có thì chờ. Mất kết nối thì server vẫn làm; bấm dựng lại với đúng thiết lập cũ để theo dõi tiếp. Nút Dừng dừng cả việc trên server. Hình lấy về được giữ lại, nên dựng lại cùng video không tốn GPU lần nữa.
 
 - Lời đọc gốc giống AutoVTV. Con số, ảnh và số nguồn trên bảng lấy từ `web/issue.js`; sửa lời đọc không làm đổi bảng, trừ câu "Tin do N nguồn đưa".
 - Tên riêng đọc theo `video/phat-am.json`, sửa được ngay trên trang. Một chỗ cụ thể thì viết `{chữ hiện|cách đọc}` trong lời đọc.

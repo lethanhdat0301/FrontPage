@@ -91,11 +91,12 @@ def _story_scenes(story, field, lines, image):
     scenes = [{"loi": first, "bang": board}]
     if second:
         value = {"chu": number["value"], "co": "lon", "mau": "cam"}
+        meaning = {"chu": number["meaning"], "co": "nho", "chi": True}
         found = _find(second[0], number["value"])
         if found:
-            value["khi"] = found
+            value["khi"] = meaning["khi"] = found
         scenes.append({"loi": second, "bang": {"loai": "chu", "muc": [
-            value, {"chu": number["meaning"], "co": "nho", "chi": True}]}})
+            value, meaning]}})
     if tail:
         scenes.append({"loi": tail, "bang": {"loai": "so", "muc": [
             {"so": story["sources"], "chu": "nguồn cùng đưa tin", "chi": True}]}})
@@ -122,6 +123,7 @@ def build(page, parts, settings, images):
                 {"chu": big, "co": "vua"},
                 {"chu": f"Tuần {week}", "co": "vua", "mau": "cam"},
                 {"chu": page["issue"]["meeting"], "co": "nho", "mau": "xam", "chi": not index}]}})
-    return {"tieu_de": settings["title"], "phu_de": "", "giong": settings["voice"], "cao_do": settings["pitch"],
+    real = {"that": {"anh": settings["photo_file"], "che_do": settings["mode"]}} if settings["presenter"] == "that" else {}
+    return {**real, "tieu_de": settings["title"], "phu_de": "", "giong": settings["voice"], "cao_do": settings["pitch"],
             "nguoi": {"ao": settings["shirt"], "toc": settings["hair"]}, "hien_phu_de": settings["captions"],
             "nhac": settings["music"], "nghe_lai": settings["listen"], "ket": 1.8, "canh": scenes}
