@@ -1,4 +1,6 @@
-"""Gửi việc lên server GPU qua SSH, theo dõi và lấy video về. Cấu hình ở video/.env (mẫu: .env.example).
+"""Gửi việc lên server GPU, theo dõi và lấy video về. Cấu hình ở video/.env (mẫu: .env.example).
+
+Hai cách nối: SSH (GPU_HOST), hoặc qua GitHub khi không SSH được (GPU_GIT, server chạy video/gpu/nhan_viec.py).
 
   python gpu_tu_xa.py kiem-tra             xem GPU, đĩa và RAM trống của server, không cài gì
   python gpu_tu_xa.py dung <mã việc>       dừng một việc đang chạy trên server
@@ -18,7 +20,12 @@ from pathlib import Path
 
 VIDEO = Path(__file__).resolve().parent.parent
 CODE = VIDEO / "gpu"
-RETRIES = 40              # mỗi lần cách nhau 15 giây
+sys.path.append(str(CODE))
+import kho_git
+from kho_git import VIEC, XONG, LoiGit
+
+RETRIES = 40              # số lần thử lại khi mất mạng
+NGHI = 20                 # giây giữa hai lần hỏi GitHub
 
 
 class LoiMayChu(Exception):
@@ -34,11 +41,13 @@ def cau_hinh():
             values[key.strip()] = value.strip().strip("\"'")
     get = lambda key, default="": os.environ.get(key) or values.get(key) or default
     c = {"host": get("GPU_HOST"), "dir": get("GPU_DIR", "~/tech-pulse-video").rstrip("/"), "models": get("GPU_MODELS_DIR"),
-         "share": get("GPU_SHARE", "0") == "1",
+         "share": get("GPU_SHARE", "0") == "1", "git": get("GPU_GIT"),
          "ssh": shlex.split(get("GPU_SSH", "ssh"), posix=os.name != "nt")}
-    if not c["host"]:
-        raise LoiMayChu("chưa có GPU_HOST trong video/.env")
-    if not re.fullmatch(r"[\w.][\w.@-]*", c["host"]):
+    if c["git"].startswith("-"):
+        raise LoiMayChu("GPU_GIT phải là tên remote (origin) hoặc địa chỉ repo")
+    if not c["host"] and not c["git"]:
+        raise LoiMayChu("chưa có GPU_GIT hoặc GPU_HOST trong video/.env")
+    if not c["git"] and not re.fullmatch(r"[\w.][\w.@-]*", c["host"]):
         raise LoiMayChu("GPU_HOST phải là tên trong ~/.ssh/config hoặc dạng tai-khoan@dia-chi")
     for name in ("dir", "models"):
         if (c[name] or name == "dir") and not re.fullmatch(r"(~|/)[\w./-]*[\w-]", c[name]):
@@ -109,9 +118,53 @@ def _theo_doi(c, viec):
         time.sleep(15)
 
 
+def _chay_git(c, ma, photo, doan, options, ra):
+    """Gửi việc lên GitHub rồi chờ server trả kết quả. Tắt giữa chừng thì dựng lại sẽ chờ tiếp."""
+    remote, viec, xong = c["git"], VIEC + ma, XONG + ma
+    can, moi, loi_mang = {f"{name}.mkv" for name, _, _ in doan}, True, 0
+    try:
+        co = kho_git.cac_nhanh(remote)
+        while True:
+            if xong in co:
+                print("  lấy kết quả từ GitHub...", flush=True)
+                file = kho_git.nhan(remote, xong, ra)
+                if can <= file:
+                    kho_git.xoa(remote, xong, viec)
+                    return
+                (ra / "loi.txt").unlink(missing_ok=True)
+                if not moi:
+                    kho_git.xoa(remote, xong)
+                    raise LoiMayChu("tạo hình trên server không thành công, xem lỗi ở cửa sổ đang chạy nhan_viec.py trên server")
+            if moi and (viec not in co or xong in co):      # chưa gửi, hoặc lần trước hỏng: gửi lại
+                job = {**options, "gpus": c["gpus"], "doan": [[name, frames] for name, _, frames in doan]}
+                print(f"  đẩy việc lên GitHub (nhánh {viec})...", flush=True)
+                kho_git.gui(remote, viec, [("viec.json", json.dumps(job).encode()), ("anh.jpg", photo),
+                                           *((f"{name}.wav", wav) for name, wav, _ in doan)], [xong])
+            elif viec not in co:
+                raise LoiMayChu("việc này đã bị gỡ khỏi GitHub, bấm dựng lại để gửi lại")
+            if moi:
+                print("  Đã gửi. Trên server, trong thư mục dự án, chạy: git pull && python3 video/gpu/nhan_viec.py --gpu "
+                      f"{' '.join(map(str, c['allowed'])) or '<số GPU>'}{' --chung' if c['share'] else ''}", flush=True)
+                print("  Đang chờ server làm xong và đẩy kết quả lên...", flush=True)
+                moi = False
+            while True:
+                time.sleep(NGHI)
+                try:
+                    co, loi_mang = kho_git.cac_nhanh(remote), 0
+                    break
+                except LoiGit:
+                    loi_mang += 1
+                    if loi_mang > RETRIES:
+                        raise
+    except LoiGit as error:
+        raise LoiMayChu(f"GitHub: {error}") from None
+
+
 def chay(ma, photo, doan, options, ra):
     """doan: [(tên, bytes WAV, số khung)]. Tạo hình trên server rồi lưu <tên>.mkv vào thư mục `ra`."""
     c = cau_hinh()
+    if c["git"]:
+        return _chay_git(c, ma, photo, doan, options, ra)
     viec = f"{c['dir']}/viec/{ma}"
     song = f"[ -f {viec}/pid ] && kill -0 $(cat {viec}/pid) 2>/dev/null && [ ! -f {viec}/ma-loi ]"
     print(f"  kết nối server {c['host']}...", flush=True)
@@ -138,11 +191,18 @@ def chay(ma, photo, doan, options, ra):
 
 def dung_viec(ma):
     c = cau_hinh()
+    if c["git"]:        # server thấy nhánh việc mất thì tự dừng
+        try:
+            return kho_git.xoa(c["git"], VIEC + ma, XONG + ma)
+        except LoiGit as error:
+            raise LoiMayChu(f"GitHub: {error}") from None
     goi(c, f"cd {c['dir']}/viec/{ma} 2>/dev/null && [ -s pid ] && kill -TERM -- -$(cat pid) 2>/dev/null; true")
 
 
 def kiem_tra():
     c = cau_hinh()
+    if c["git"]:
+        sys.exit("Đang nối qua GitHub. Chạy trên server: python3 video/gpu/nhan_viec.py --kiem-tra")
     print(goi(c, "nvidia-smi --query-gpu=index,name,memory.total,memory.used,utilization.gpu --format=csv; echo; free -g | head -2; echo; "
                  f"df -h ~; echo; ls -d {c['dir']} {c['models']} 2>/dev/null; true").decode("utf-8", "replace"))
 

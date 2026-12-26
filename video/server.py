@@ -54,10 +54,11 @@ def photos():
 def server_problem():
     """Lý do chưa dùng được server GPU, chỉ xét cấu hình. Rỗng là được."""
     try:
-        gpu_tu_xa.cau_hinh()
+        c = gpu_tu_xa.cau_hinh()
     except gpu_tu_xa.LoiMayChu as error:
         return str(error)
-    return "" if shutil.which(gpu_tu_xa.cau_hinh()["ssh"][0]) else "máy này chưa có lệnh ssh"
+    tool = "git" if c["git"] else c["ssh"][0]
+    return "" if shutil.which(tool) else f"máy này chưa có lệnh {tool}"
 
 
 def missing_tools():

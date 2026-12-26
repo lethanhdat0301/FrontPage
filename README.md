@@ -43,9 +43,25 @@ Giọng đọc dùng VieNeu, chạy miễn phí trên máy. Mặc định là Tr
 #### Nối với server GPU
 
 1. Server cần Linux x86_64, GPU NVIDIA từ 40 GB, khoảng 120 GB đĩa và 120 GB RAM trống cho mỗi GPU đang chạy (ước tính).
-2. Máy này phải `ssh` vào server được bằng khóa, không hỏi mật khẩu.
+2. Chọn một trong hai cách nối. Có SSH thì làm tiếp bước 3; không có thì xem "Không SSH được" bên dưới.
+   Với SSH, máy này phải vào server được bằng khóa, không hỏi mật khẩu.
 3. Chép `video/.env.example` thành `video/.env`, điền `GPU_HOST`. Đã có sẵn model thì điền thêm `GPU_MODELS_DIR`.
 4. Kiểm tra: `video\.venv\Scripts\python video\mc\gpu_tu_xa.py kiem-tra`
+
+**Không SSH được, chỉ dùng GitHub:**
+
+1. Trên máy này, đặt `GPU_GIT=origin` trong `video/.env`, rồi bấm Dựng video. Máy tự đẩy ảnh và giọng đọc lên nhánh tạm `gpu-viec-...` rồi chờ.
+2. Trên server, trong bản clone của dự án, chạy trong `tmux` để không bị tắt khi mất kết nối:
+
+   ```bash
+   git pull
+   python3 video/gpu/nhan_viec.py --kiem-tra      # xem GPU, RAM, đĩa và quyền đẩy; không cài gì
+   python3 video/gpu/nhan_viec.py --gpu 3 2 --cho # làm việc đang có rồi chờ việc mới
+   ```
+
+3. Server đẩy hình lên `gpu-xong-...`; máy này tự lấy về, ghép video và xóa nhánh tạm.
+
+Thêm `--chung` để chạy chung GPU đang bận. Repo công khai thì ai cũng xem được ảnh và giọng trong lúc chờ, nên chỉ dùng ảnh nhân vật AI, hoặc đặt `GPU_GIT` (và `--kho` trên server) là địa chỉ một repo riêng tư.
 
 Lần đầu server tự cài môi trường và tải khoảng 93 GB model vào `GPU_DIR`. Mặc định chỉ dùng GPU không có tiến trình nào, chưa có thì chờ. Đặt `GPU_SHARE=1` để chạy chung trên GPU còn trống từ 45 GB VRAM, có trần bộ nhớ. Mất kết nối thì server vẫn làm; bấm dựng lại với đúng thiết lập cũ để theo dõi tiếp. Nút Dừng dừng cả việc trên server. Hình lấy về được giữ lại, nên dựng lại cùng video không tốn GPU lần nữa.
 

@@ -1,8 +1,10 @@
 """Test phần tạo video, không cần mạng, không tạo giọng: video/.venv/Scripts/python -m unittest discover video"""
+import argparse
 import http.client
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -20,6 +22,8 @@ import server
 import gpu_tu_xa   # jobs đã thêm thư mục mc/ vào đường dẫn
 import nguoi_that
 import gpu
+import kho_git
+import nhan_viec
 import viec
 
 PAGE = {"issue": {"week": "2026-W52", "meeting": "Giao ban thứ hai, 28/12/2026"}, "fields": ["AI", "An ninh mạng"],
@@ -197,6 +201,66 @@ class Gpu(unittest.TestCase):
                     {"GPU_HOST": "a", "GPU_DIR": "/"}, {"GPU_HOST": "a", "GPU_COUNT": "x"}):
             with self.assertRaises(gpu_tu_xa.LoiMayChu):
                 read(**bad)
+
+
+class QuaGitHub(unittest.TestCase):
+    """Chạy thật cả hai đầu qua một kho git trên đĩa, chỉ thay bước tạo hình."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.goc = Path(folder.name)
+        self.kho = str(self.goc / "kho.git")
+        for repo, bare in ((self.goc / "may", []), (Path(self.kho), ["--bare"])):
+            subprocess.run(["git", "init", "-q", *bare, str(repo)], check=True)
+        (self.goc / "ra").mkdir()
+        self.server = argparse.Namespace(kho=self.kho, gpu=[3, 2], so_gpu=0, chung=True, models="")
+        for patch in (mock.patch.object(kho_git, "REPO", self.goc / "may"), mock.patch.object(kho_git, "PHAN", 1000),
+                      mock.patch.object(gpu_tu_xa, "cau_hinh", lambda: {"git": self.kho, "gpus": 2, "allowed": [3, 2], "share": True}),
+                      mock.patch("builtins.print")):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def gui(self, server):
+        """Bấm Dựng video; `server` là việc xảy ra trong lúc máy này chờ."""
+        with mock.patch.object(gpu_tu_xa.time, "sleep", lambda _: server()):
+            gpu_tu_xa.chay(self.MA, b"anh", [("doan-000", b"w" * 2500, 100)], {"mode": "fast"}, self.goc / "ra")
+
+    MA = "0123456789abcdef"
+
+    def lam(self, code):
+        def chay(goc, ma, _):
+            folder = goc / "viec" / ma
+            self.viec = json.loads((folder / "viec.json").read_text("utf-8"))
+            self.assertEqual((folder / "doan-000.wav").read_bytes(), b"w" * 2500)
+            (folder / "doan-000.mkv").write_bytes(bytes(range(256)) * 20)
+            return code
+        with mock.patch.object(nhan_viec, "chay", chay):
+            nhan_viec.lam(self.goc / "server", self.MA, self.server)
+
+    def test_round_trip_leaves_nothing_behind(self):
+        self.gui(lambda: self.lam(0))
+        self.assertEqual((self.goc / "ra" / "doan-000.mkv").read_bytes(), bytes(range(256)) * 20)
+        self.assertEqual((self.viec["allowed"], self.viec["share"], self.viec["gpus"]), ([3, 2], True, 2))
+        self.assertEqual(kho_git.cac_nhanh(self.kho), set())
+        self.assertFalse((self.goc / "server" / "viec" / self.MA).exists())
+
+    def test_failure_then_retry(self):
+        with self.assertRaisesRegex(gpu_tu_xa.LoiMayChu, "không thành công"):
+            self.gui(lambda: self.lam(1))
+        self.gui(lambda: self.lam(0))
+        self.assertTrue((self.goc / "ra" / "doan-000.mkv").is_file())
+
+    def test_stop_removes_the_job(self):
+        with self.assertRaisesRegex(gpu_tu_xa.LoiMayChu, "bị gỡ"):
+            self.gui(lambda: gpu_tu_xa.dung_viec(self.MA))
+        self.assertFalse(nhan_viec.con_viec(self.kho, self.MA))
+
+    def test_unknown_files_are_refused(self):
+        with mock.patch.object(kho_git, "TEN", kho_git.re.compile("(.*)[.](...)")):
+            kho_git.gui(self.kho, "gpu-xong-x", [("la.sh", b"x")])
+        with self.assertRaises(kho_git.LoiGit):
+            kho_git.nhan(self.kho, "gpu-xong-x", self.goc / "ra")
 
 
 class Http(unittest.TestCase):

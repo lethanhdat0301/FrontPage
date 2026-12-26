@@ -74,7 +74,7 @@
     drawVoices();
     const lack = [];
     if (server.missing.length) lack.push(`Chưa dựng được hình, máy còn thiếu: ${esc(server.missing.join(', '))}.`);
-    if (presenter() === 'that' && server.gpu) lack.push(`Chưa dựng được video người thật: ${esc(server.gpu)}. Chép <code>video/.env.example</code> thành <code>video/.env</code>, điền server GPU rồi tải lại trang. Đọc thử giọng và xem trước hình vẫn dùng được.`);
+    if (presenter() === 'that' && server.gpu) lack.push(`Chưa dựng được video người thật: ${esc(server.gpu)}. Chép <code>video/.env.example</code> thành <code>video/.env</code>, đặt <code>GPU_GIT=origin</code> (qua GitHub) hoặc <code>GPU_HOST</code> (SSH) rồi tải lại trang. Đọc thử giọng và xem trước hình vẫn dùng được.`);
     $('notice').innerHTML = lack.join('<br>');
     $('notice').hidden = !lack.length;
     drawRun();

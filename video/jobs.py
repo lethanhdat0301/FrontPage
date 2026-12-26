@@ -119,7 +119,7 @@ class Job:
             try:
                 gpu_tu_xa.dung_viec(note.read_text("utf-8"))
                 note.unlink()
-                self.say("Đã dừng việc trên server GPU.")
+                self.say("Đã báo server GPU dừng việc này.")
             except (gpu_tu_xa.LoiMayChu, OSError) as error:
                 self.say(f"Chưa dừng được việc trên server GPU: {error}")
 
