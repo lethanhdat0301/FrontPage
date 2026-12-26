@@ -312,8 +312,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        if current:
-            current.cancel()
+        if current:     # tắt chương trình không phải là bấm Dừng: để server GPU làm tiếp
+            current.cancel(server=False)
 
 
 if __name__ == "__main__":

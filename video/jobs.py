@@ -101,7 +101,8 @@ class Job:
         if self.process.wait():
             raise JobError(f"Bước này dừng với mã lỗi {self.process.returncode}. Xem các dòng phía trên.")
 
-    def cancel(self):
+    def cancel(self, server=True):
+        """server=False: chỉ dừng trên máy này, server GPU vẫn làm; dựng lại sẽ chờ tiếp."""
         with self.lock:
             self.cancelled = True
             process = self.process
@@ -110,7 +111,8 @@ class Job:
                 subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
             else:
                 os.killpg(process.pid, signal.SIGTERM)
-        threading.Thread(target=self._stop_server, daemon=True).start()
+        if server:
+            threading.Thread(target=self._stop_server, daemon=True).start()
 
     def _stop_server(self):
         """Việc trên server GPU chạy tách khỏi máy này nên phải dừng riêng, để trả GPU."""
