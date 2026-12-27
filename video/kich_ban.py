@@ -1,4 +1,4 @@
-"""Đổi các tin đã chọn trong web/issue.js (bản tin tuần) hoặc web/issue-ngay.js (bản tin ngày) thành kịch bản video.
+"""Đổi các tin đã chọn trong web/issue-tuan.js, web/issue.js (bản tin tuần) hoặc web/issue-ngay.js (bản tin ngày) thành kịch bản video.
 
 Chỉ dùng chữ và số có sẵn trong bản tin, cộng lời đọc người dùng đã sửa trên trang; không viết thêm nhận định.
 """
@@ -7,7 +7,7 @@ import json
 import re
 import unicodedata
 
-MARK = re.compile(r"window\.(?:FRONT|DAILY)_PAGE = ")
+MARK = re.compile(r"window\.(?:FRONT|WEEKLY|DAILY)_PAGE = ")
 BRACE = re.compile(r"\{([^|{}]+)\|([^|{}]+)\}")
 DIGITS = "không một hai ba bốn năm sáu bảy tám chín".split()
 SOURCES = re.compile(r"\b(\d+) nguồn\b")

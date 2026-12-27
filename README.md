@@ -35,7 +35,9 @@ Trên trang: chọn tin, sửa lời đọc, chọn giọng và hình, rồi **�
 
 Có `web/issue-ngay.js` thì trang mở bản tin ngày trước, chọn sẵn mọi tin; nút "Tuần ..." chuyển sang bản tin tuần. File này nhập tay: tin, nguồn, ảnh và lời đọc (`opening`, `lines`, `closing`) lấy từ https://pulse.omelet.tech/#ban-tin. Xóa file thì trang chỉ còn bản tin tuần.
 
-Bản tin tuần mặc định lấy 3 tin nhiều nguồn nhất. Có hai kiểu:
+Bản tin tuần lấy từ `web/issue-tuan.js` và chọn sẵn mọi tin. Dữ liệu tin chép từ `https://pulse.omelet.tech/w/<năm>-w<tuần>/issue.js`, thêm lời đọc rút gọn (`opening`, `lines`, `closing`) vì đọc nguyên văn thì quá dài; câu đầu của mỗi tin là tiêu đề. Không có file này, hoặc `web/issue.js` là tuần mới hơn, thì trang dùng `web/issue.js` và chọn sẵn 3 tin nhiều nguồn nhất.
+
+Có hai kiểu video:
 
 - **Bản tin thời sự** (`video/mc/assets/thoi-su.js`): cảnh mở đầu có số tuần và ngày, rồi người dẫn trong trường quay. Người dẫn đọc đủ tóm tắt; trên hình chỉ có tiêu đề, ảnh bài báo và chữ chạy gồm mọi tin trong tuần. Sang tin mới, ảnh phủ kín màn hình trong lúc đọc tiêu đề rồi thu về khung bên trái; tin không có ảnh thì chữ mờ dần sang tin mới. InfiniteTalk trên server GPU tạo khẩu hình và nét mặt theo giọng đọc. Ảnh người dẫn đầu tiên ngồi sẵn trong trường quay nên chỉ vùng quanh người được tạo rồi ghép lại đúng chỗ; ảnh khác thì máy này tách nền. Ảnh có sẵn là nhân vật do AI tạo; chỉ thêm ảnh nhân vật AI hoặc người đã đồng ý.
 - **Hoạt hình** (`canh.js`, `bang.js`): người dẫn và bảng số liệu vẽ bằng code, không cần GPU.
@@ -67,7 +69,7 @@ Thêm `--chung` để chạy chung GPU đang bận. Repo công khai thì ai cũn
 
 Lần đầu server tự cài môi trường và tải khoảng 93 GB model vào `GPU_DIR`. Mặc định chỉ dùng GPU không có tiến trình nào, chưa có thì chờ. Đặt `GPU_SHARE=1` để chạy chung trên GPU còn trống từ 45 GB VRAM, có trần bộ nhớ. Mất kết nối thì server vẫn làm; bấm dựng lại với đúng thiết lập cũ để theo dõi tiếp. Nút Dừng dừng cả việc trên server. Hình lấy về được giữ lại, nên dựng lại cùng video không tốn GPU lần nữa.
 
-- Lời đọc gốc giống AutoVTV, nhưng bỏ câu "Tin do N nguồn đưa": đọc tiêu đề, đọc tóm tắt rồi sang tin tiếp theo. Tiêu đề, con số, ảnh và số nguồn trên hình lấy từ `web/issue.js`; sửa lời đọc không làm đổi hình.
+- Khi không có `issue-tuan.js`, lời đọc gốc giống AutoVTV, nhưng bỏ câu "Tin do N nguồn đưa": đọc tiêu đề, đọc tóm tắt rồi sang tin tiếp theo. Tiêu đề, con số, ảnh và số nguồn trên hình lấy từ file bản tin; sửa lời đọc không làm đổi hình.
 - Từ tiếng Anh cứ để nguyên, VieNeu tự đọc giọng Anh; đừng phiên âm kiểu "an thờ rốp pích". Từ viết tắt và từ đọc sai thì thêm vào `video/phat-am.json`, sửa được ngay trên trang: chữ hoa cách nhau (`ASML = A S M L`) là đánh vần kiểu Anh. Một chỗ cụ thể thì viết `{chữ hiện|cách đọc}` trong lời đọc.
 - Whisper nghe lại giọng và ghi các chỗ nghi đọc sai vào Nhật ký. Whisper cũng hay nghe nhầm, nên hãy tự nghe lại.
 - Mọi video đều có nhãn "Nội dung tạo bởi AI". Video nằm trong `video/output/`, không đưa lên git.

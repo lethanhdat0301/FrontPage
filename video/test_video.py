@@ -199,6 +199,7 @@ class Requests(unittest.TestCase):
         root = Path(folder.name)
         for patch in (mock.patch.object(kich_ban, "load_issue", lambda path: PAGE),
                       mock.patch.object(jobs, "OUTPUT", root / "output"), mock.patch.object(jobs, "INPUT", root / "input"),
+                      mock.patch.object(jobs, "WEEKLY", root / "khong-co.js"),
                       mock.patch.object(server, "missing_tools", lambda: [])):
             patch.start()
             self.addCleanup(patch.stop)
@@ -216,6 +217,14 @@ class Requests(unittest.TestCase):
                 mock.patch.object(jobs, "DAILY", jobs.ISSUE.with_name("issue.js").parent / "video" / "app.js"):   # file nào cũng được, miễn là có
             self.assertTrue(server.make_job(request(week="2026-12-27")).folder.name.startswith("ngay-2026-12-27-"))
             self.assertTrue(server.make_job(request()).folder.name.startswith("tuan-52-"))
+
+    def test_newer_weekly_file_wins(self):
+        def page(week, name):
+            return {**PAGE, "issue": {"week": week, "meeting": name}}
+        with mock.patch.object(jobs, "WEEKLY", jobs.ISSUE), mock.patch.object(jobs, "DAILY", Path("khong-co")):
+            for own, base, expect in (("2026-W52", "2026-W52", "own"), ("2026-W52", "2026-W53", "base"), ("2027-W01", "2026-W53", "own")):
+                with mock.patch.object(kich_ban, "load_issue", mock.Mock(side_effect=[page(base, "base"), page(own, "own")])):
+                    self.assertEqual([p["issue"]["meeting"] for p in server.pages()], [expect])
 
     def test_refusals(self):
         self.refuse("số bản tin mới", week="2026-W51")
@@ -349,6 +358,21 @@ class QuaGitHub(unittest.TestCase):
             self.gui(lambda: self.lam(1))
         self.gui(lambda: self.lam(0))
         self.assertTrue((self.goc / "ra" / "doan-000.mkv").is_file())
+
+    def test_broken_download_is_retried(self):
+        that, lan = kho_git.nhan, []
+
+        def nhan(remote, nhanh, thu_muc):
+            if nhanh.startswith(kho_git.XONG):
+                lan.append(nhanh)
+                if len(lan) < 3:
+                    raise kho_git.LoiGit("fatal: early EOF")
+            return that(remote, nhanh, thu_muc)
+        with mock.patch.object(kho_git, "nhan", nhan):
+            self.gui(lambda: None if lan else self.lam(0))
+        self.assertEqual(len(lan), 3)
+        self.assertTrue((self.goc / "ra" / "doan-000.mkv").is_file())
+        self.assertEqual(kho_git.cac_nhanh(self.kho), set())
 
     def test_stop_removes_the_job(self):
         with self.assertRaisesRegex(gpu_tu_xa.LoiMayChu, "bị gỡ"):

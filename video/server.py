@@ -72,12 +72,15 @@ def missing_tools():
 
 
 def pages():
-    """Các số bản tin đang có: tuần, và ngày nếu có file."""
-    return [kich_ban.load_issue(path) for path in (jobs.ISSUE, jobs.DAILY) if path.is_file()]
+    """Các số bản tin đang có: tuần, và ngày nếu có file. issue-tuan.js thay cho issue.js, trừ khi đã cũ hơn (app.js chọn giống vậy)."""
+    week = kich_ban.load_issue(jobs.ISSUE)
+    if jobs.WEEKLY.is_file():
+        week = max(kich_ban.load_issue(jobs.WEEKLY), week, key=lambda page: page["issue"]["week"])
+    return [week, *([kich_ban.load_issue(jobs.DAILY)] if jobs.DAILY.is_file() else [])]
 
 
 def state():
-    return {"week": kich_ban.load_issue(jobs.ISSUE)["issue"]["week"],
+    return {"week": pages()[0]["issue"]["week"],
             "voices": [{"gender": gender, **dict(zip(("name", "region", "style"), v))}
                        for gender, group in (("nữ", FEMALE), ("nam", MALE)) for v in group],
             "photos": photos(), "gpu": server_problem(),

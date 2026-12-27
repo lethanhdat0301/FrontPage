@@ -26,6 +26,7 @@ from kho_git import VIEC, XONG, LoiGit
 
 RETRIES = 40              # số lần thử lại khi mất mạng
 NGHI = 20                 # giây giữa hai lần hỏi GitHub
+LAN_TAI = 6               # số lần thử tải kết quả từ GitHub
 
 
 class LoiMayChu(Exception):
@@ -127,7 +128,15 @@ def _chay_git(c, ma, photo, doan, options, ra):
         while True:
             if xong in co:
                 print("  lấy kết quả từ GitHub...", flush=True)
-                file = kho_git.nhan(remote, xong, ra)
+                for lan in range(LAN_TAI):
+                    try:
+                        file = kho_git.nhan(remote, xong, ra)
+                        break
+                    except LoiGit as error:       # file nặng hàng trăm MB, GitHub hay ngắt giữa chừng
+                        if lan == LAN_TAI - 1:
+                            raise
+                        print(f"  Tải bị ngắt ({str(error).splitlines()[0][:120]}), đang tải lại...", flush=True)
+                        time.sleep(NGHI)
                 if can <= file:
                     kho_git.xoa(remote, xong, viec)
                     return

@@ -27,6 +27,7 @@ OUTPUT, WORK, INPUT = ROOT / "output", ROOT / "work", ROOT / "input"
 STUDIO_PHOTO = "truong-quay-polo-cam.jpg"    # nhân vật do AI tạo, áo polo cam, ngồi sẵn trong trường quay
 PHOTOS = {STUDIO_PHOTO: MC / "assets" / STUDIO_PHOTO, "mc-ao.jpg": MC / "assets" / "mc-ao.jpg"}
 ISSUE = ROOT.parent / "web" / "issue.js"
+WEEKLY = ROOT.parent / "web" / "issue-tuan.js"   # bản tin tuần kèm lời đọc riêng cho video, có thể không có
 DAILY = ROOT.parent / "web" / "issue-ngay.js"    # bản tin ngày, có thể không có
 FRAMES = re.compile(r"^\s*(\d+)/(\d+)$")
 MAX_IMAGE = 15_000_000
