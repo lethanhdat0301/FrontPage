@@ -4,7 +4,7 @@ const V = document.getElementById("v"), RONG = 1920, CAO = 1080, FONT = "BVN";
 let g = V.getContext("2d", { alpha: false }), NGUOI;
 const kep = (x) => Math.min(1, Math.max(0, x)), tron = (a, b, k) => a + (b - a) * k;
 const cham = (x) => 1 - Math.pow(1 - kep(x), 4), em = (x) => { x = kep(x); return x * x * x * (x * (x * 6 - 15) + 10); };
-const CAM = "#F27023", MO = D.mo, LUOT = 1.0;          // MO: lúc bắt đầu lướt từ cảnh mở đầu sang trường quay
+const CAM = "#F27023", MO = D.mo, LUOT = 1.0, ANH_THU = 1.0;          // MO: lúc bắt đầu lướt từ cảnh mở đầu sang trường quay
 const NEN_RONG = 1672, NEN_CAO = 941;                  // cỡ ảnh trường quay
 const GAN = { s: 2210 / NEN_RONG, x: 0, y: -62 }, XA = { s: RONG / NEN_RONG, x: 0, y: 0 };
 
@@ -99,6 +99,21 @@ function anhBao(c, a, t) {
   g.strokeStyle = "#ffffff40"; g.lineWidth = 2; bo(1, 1, W - 2, H - 2, 31); g.stroke(); g.restore();
 }
 
+// Đầu mỗi tin: ảnh phủ kín màn hình trong lúc đọc tiêu đề, tới c.thu thì thu về chỗ của khung ảnh và lộ người dẫn ra.
+function anhMo(c, t) {
+  if (!c.im) return;
+  const vao = em((t - c.a) / .6), k = em((t - c.thu) / ANH_THU); if (vao <= 0) return; if (k >= 1) return anhBao(c, 1, t);
+  const x = tron(0, 72, k), y = tron(0, 178, k), W = tron(RONG, 830, k), H = tron(CAO, 500, k), r = 32 * k;
+  const z = tron(1.07 - .05 * kep((t - c.a) / (c.thu + ANH_THU - c.a)), 1.005 + .035 * kep((t - c.a) / (c.b - c.a)), k), m = Math.max(W / c.im.width, H / c.im.height) * z, iw = c.im.width * m, ih = c.im.height * m;
+  g.save(); g.globalAlpha = vao;
+  g.save(); g.shadowColor = "#000a"; g.shadowBlur = 80 * k; g.shadowOffsetY = 30 * k; g.fillStyle = "#04102e"; bo(x, y, W, H, r); g.fill(); g.restore();
+  g.save(); bo(x, y, W, H, r); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(c.im, x + (W - iw) / 2, y + (H - ih) * .3, iw, ih);
+  g.fillStyle = doc(y, y + H * .2, [0, `rgba(3,10,31,${.55 * (1 - k)})`], [1, "#030a1f00"]); g.fillRect(x, y, W, H);
+  g.fillStyle = doc(y + H * .76, y + H, [0, "#030a1f00"], [1, "#030a1fb3"]); g.fillRect(x, y, W, H);
+  chu(c.bang.nguon_anh, x + W - tron(72, 28, k), y + tron(772, H - 27, k), 22, { w: 500, al: "right" }); g.restore();
+  g.strokeStyle = `rgba(255,255,255,${.25 * k})`; g.lineWidth = 2; bo(x + 1, y + 1, W - 2, H - 2, r); g.stroke(); g.restore();
+}
+
 // ---- cảnh mở đầu ----
 const dongTieuDe = (() => { const u = D.ten.split(" "), L = [""]; g.font = `700 140px ${FONT}`; return () => { if (L[0]) return L; L.length = 0; let d = ""; for (const w of u) { const n = d ? d + " " + w : w; if (d && rongChu(n, 140, 700, -.04) > 720) { L.push(d); d = w; } else d = n; } L.push(d); return L; }; })();
 function moDau(t, ra) {
@@ -133,7 +148,7 @@ function ve(t) {
   // cảnh đang nói và cảnh vừa xong chồng nhau trong lúc đổi tin
   const i = Math.max(0, D.canh.findLastIndex((c) => t >= c.a)), c = D.canh[i], truoc = D.canh[i - 1], q = t - c.a, vao = i ? cham((q - .22) / .6) : 1, het = truoc ? 1 - kep(q / .28) : 0;
   const vaoAnh = i ? cham((q - .15) / .8) : cham((t - MO - 1) / .8);
-  if (truoc) anhBao(truoc, het, t); anhBao(c, vaoAnh, t);
+  if (truoc) anhBao(truoc, het, t); c.thu ? anhMo(c, t) : anhBao(c, vaoAnh, t);
   thanh(t, [...(truoc && !(truoc.bang.tieu_de === c.bang.tieu_de) ? [[truoc, het, het - 1]] : []), [c, truoc && truoc.bang.tieu_de === c.bang.tieu_de ? 1 : vao, 1 - vao]]);
   if (luot < 1) moDau(t, luot);
   const bx = tron(950, 72, luot), hien = cham(t / .8); g.save(); g.globalAlpha = hien; g.shadowColor = "#000c"; g.shadowBlur = 16; g.shadowOffsetY = 2; logo(bx, 60, 25.6); chu("FPT Tech Pulse", bx + 64, 84, 32, { gian: -.02 }); g.restore();

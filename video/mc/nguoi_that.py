@@ -151,7 +151,7 @@ def tao(W, D, photo, che_do, truong_quay=False):
     nguoi.save(chan_dung, "JPEG", quality=95, subsampling=0)
     gpus = gpu_tu_xa.cau_hinh()["gpus"]
     doan = [(f"doan-{i:03d}", _wav(giong[a * SR // FPS:b * SR // FPS]), b - a)
-            for i, (a, b) in enumerate(chia_doan(tong, [c["a"] - lech for c in D["canh"]], [(c["start"] - lech, c["end"] - lech) for c in D["cau"]], gpus))]
+            for i, (a, b) in enumerate(chia_doan(tong, [c.get("cat", c["a"]) - lech for c in D["canh"]], [(c["start"] - lech, c["end"] - lech) for c in D["cau"]], gpus))]
     tuy_chon = {"mode": che_do, "size": "720", "seed": 42, "prompt": MO_TA_TRUONG_QUAY if truong_quay else MO_TA}
     ma = hashlib.sha256(b"".join([chan_dung.getvalue(), json.dumps(tuy_chon).encode(), *(w for _, w, _ in doan)])).hexdigest()[:16]
     kho = W / f"gpu-{ma}"; kho.mkdir(exist_ok=True)       # hình đã lấy về: đổi bảng hay phụ đề thì không phải tạo lại

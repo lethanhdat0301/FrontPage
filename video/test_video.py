@@ -43,6 +43,14 @@ def request(**changes):
 class Pronounce(unittest.TestCase):
     words = {"AI": "ây ai", "OpenAI": "âu pần ây ai", "S&P": "ét en pi"}
 
+    def test_english_words_are_not_spelled_in_vietnamese(self):
+        import dung
+        words = json.loads((Path(kich_ban.__file__).parent / "phat-am.json").read_text("utf-8"))
+        line = kich_ban.pronounce("Anthropic, OpenAI ra GPT-6.2 Cyber, EIM-1.", words)
+        self.assertEqual(line, "Anthropic, {OpenAI|open A I} ra {GPT-6.2|G P T 6.2} Cyber, {EIM-1|E I M 1}.")
+        self.assertEqual(kich_ban.shown(line), "Anthropic, OpenAI ra GPT-6.2 Cyber, EIM-1.")
+        self.assertEqual(dung.doc_loi(line), "Anthropic, open <en>a i</en> ra <en>g p t</en> 6.2 Cyber, <en>e i m</en> 1.")
+
     def test_whole_words_only(self):
         self.assertEqual(kich_ban.pronounce("OpenAI dùng AI, S&P hạ. EIM-1, AI-x", self.words),
                          "{OpenAI|âu pần ây ai} dùng {AI|ây ai}, {S&P|ét en pi} hạ. EIM-1, AI-x")
@@ -118,6 +126,27 @@ class News(unittest.TestCase):
 
     def test_week_across_two_months(self):
         self.assertEqual(kich_ban.week_days({"week": "2026-W53"}), "Từ ngày 28 tháng 12 đến ngày 3 tháng 1")
+
+    def test_photo_fills_the_screen_only_while_the_title_is_read(self):
+        import dung
+        import numpy as np
+        import soundfile
+        parts = [{"id": None, "lines": ["Chào."]}, {"id": 1, "lines": ["Tăng.", "Tóm tắt."]}, {"id": 2, "lines": ["AI.", "Hết."]}]
+        script = kich_ban.build(PAGE, parts, self.settings, {1: "tin-1.jpg"})
+        times = [(0, 4.3, 5), (1, 6.1, 8), (1, 8.4, 12), (2, 13.1, 14), (2, 14.4, 16)]
+        lines = [x for c in script["canh"] for x in c["loi"]]
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder); work = folder / "lam-viec"; work.mkdir()
+            Image.new("RGB", (64, 36)).save(folder / "tin-1.jpg")
+            soundfile.write(work / "giong.wav", np.full(48000 * 16, .3), 48000)
+            (work / "giong.id").write_text(dung.giong_id(script), "utf-8")
+            (work / "moc.json").write_text(json.dumps([
+                {"canh": c, "cau": line, "start": a, "end": b, "tu": [[line, a, b, 0]]} for (c, a, b), line in zip(times, lines)]), "utf-8")
+            hello, first, second = dung.du_lieu(folder, work, script)["canh"]
+        self.assertEqual((first["a"], first["thu"], first["cat"]), (5.2, 7.9, 5.8))       # hiện khi tin trước vừa dứt, thu về khi hết tiêu đề
+        self.assertEqual(hello["b"], first["a"])
+        self.assertNotIn("thu", second)                                                  # tin không có ảnh
+        self.assertNotIn("thu", hello)
 
     def test_presenter_goes_back_to_the_same_place(self):
         """Dựng thật bước ghép với một server GPU giả: hình bắt đầu sau cảnh mở đầu, đủ khung, đúng tỉ lệ vùng cắt."""

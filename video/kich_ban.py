@@ -38,11 +38,11 @@ def pronounce(line, words):
     check_braces(line)
     if words:
         names = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
-        name = re.compile(rf"(?<!\S)([^\s\w{{]*)({names})(?=[^\s\w{{|]*(?:\s|$))")
+        name = re.compile(rf"(?<!\S)([^\s\w{{]*)({names})(?:-(\d+(?:\.\d+)*))?(?=[^\s\w{{|]*(?:\s|$))")   # kèm số phiên bản: GPT-6.2
         parts, last = [], 0
         for kept in [*BRACE.finditer(line), None]:
             piece = line[last:kept.start()] if kept else line[last:]
-            parts.append(name.sub(lambda m: f"{{{m[1]}{m[2]}|{words[m[2]]}}}", piece))
+            parts.append(name.sub(lambda m: f"{{{m[1]}{m[2]}{'-' + m[3] if m[3] else ''}|{words[m[2]]}{' ' + m[3] if m[3] else ''}}}", piece))
             if kept:
                 parts.append(kept[0])
                 last = kept.end()
@@ -118,7 +118,10 @@ def week_days(issue):
 
 
 def build_news(page, parts, settings, images):
-    """Kiểu thời sự: đọc đủ lời của từng tin, trên hình chỉ có tiêu đề, ảnh bài báo và chữ chạy."""
+    """Kiểu thời sự: đọc đủ lời của từng tin, trên hình chỉ có tiêu đề, ảnh bài báo và chữ chạy.
+
+    Câu đầu của mỗi tin là tiêu đề: lúc đọc câu này ảnh phủ kín màn hình (dung.py, thoi-su.js).
+    """
     stories = {s["id"]: s for s in page["stories"]}
     week, days = f"Tuần {week_number(page['issue'])}", week_days(page["issue"])
     total, scenes = sum(p["id"] in stories for p in parts), []
@@ -131,7 +134,7 @@ def build_news(page, parts, settings, images):
             if part["id"] in images:
                 board |= {"tep": images[part["id"]], "nguon_anh": f"Ảnh: {story['image']['source']}"}
         board["muc"] = [{}]
-        scenes.append({"loi": [pronounce(line, settings["words"]) for line in part["lines"]], "nghi": .9, "bang": board})
+        scenes.append({"loi": [pronounce(line, settings["words"]) for line in part["lines"]], "nghi": 1.1, "bang": board})
     name = re.sub(rf"[\s,]*{week}$", "", settings["title"], flags=re.I) or settings["title"]
     return {"kieu": "thoi_su", "that": {"anh": settings["photo_file"], "che_do": settings["mode"], "truong_quay": settings["studio"]},
             "ten": name, "tuan": week, "ngay": days, "chay": [s["title"] for s in page["stories"]],

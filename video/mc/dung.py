@@ -38,7 +38,9 @@ def tach(cau):
 
 
 def doc_loi(cau):
-    return re.sub(r"\{[^|{}]+\|([^{}]+)\}", r"\1", cau)
+    """Lời đưa cho VieNeu. Trong cách đọc, các chữ hoa rời ("A I") là đánh vần kiểu Anh; <en> là dấu của VieNeu cho việc này."""
+    danh_van = lambda m: f"<en>{m[0].lower()}</en>"
+    return re.sub(r"\{[^|{}]+\|([^{}]+)\}", lambda m: re.sub(r"\b[A-Z](?: [A-Z])+\b", danh_van, m[1]), cau)
 
 
 def tai_kich_ban(P):
@@ -220,6 +222,11 @@ def du_lieu(P, W, kb, doc_lai=False):
         if b.get("tep"):                              # ảnh bài báo của một tin
             b["anh"] = nhung(P / b.pop("tep"))
         canh.append({"a": round(a, 3), "buoc": c.get("buoc"), "bang": b})
+        if thoi_su(kb) and ci:
+            canh[-1]["cat"] = canh[-1]["a"]             # chỗ cắt hình người dẫn, lúc này ảnh đã phủ kín
+            if b.get("anh") and len(ms) > 1:            # ảnh phủ kín màn hình lúc đọc tiêu đề, rồi thu về khi vào phần tóm tắt
+                truoc = max(m["end"] for m in marks if m["canh"] == ci - 1)
+                canh[-1] |= {"a": round(truoc + .2, 3), "thu": round(min(ms[0]["end"] - .1, ms[0]["start"] + 6), 3)}
     for x, y in zip(canh, canh[1:]):
         x["b"] = y["a"]
     canh[-1]["b"] = dai + 1
@@ -274,11 +281,50 @@ def giong_id(kb):
     return json.dumps([*([MO_DAU + LUOT] if thoi_su(kb) else []), kb.get("giong", "Mai Anh"), kb.get("cao_do", 1.09), kb.get("nghe_lai", True), [[c["loi"], c.get("nghi", .6)] for c in kb["canh"]]], ensure_ascii=False)
 
 
-# ---------- nhạc nền, tiếng động ----------
+# ---------- hậu kỳ giọng, nhạc nền, tiếng động ----------
+def loc(x, bo_loc):
+    """Cho âm thanh một kênh đi qua bộ lọc của ffmpeg, giữ nguyên độ dài."""
+    r = subprocess.run([FF, "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", bo_loc,
+                        "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"], input=x.astype(np.float32).tobytes(), capture_output=True)
+    if r.returncode:
+        dung("xử lý âm thanh hỏng: " + r.stderr.decode("utf-8", "replace")[-300:])
+    y = np.frombuffer(r.stdout, np.float32)
+    return np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)]
+
+
+def do_to(x):
+    """Độ to cả bài, LUFS."""
+    r = subprocess.run([FF, "-hide_banner", "-nostats", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", "ebur128", "-f", "null", "-"],
+                       input=x.astype(np.float32).tobytes(), capture_output=True)
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr.decode("utf-8", "replace"))
+    if not m:
+        dung("không đo được độ to của âm thanh")
+    return float(m[-1])
+
+
+def can_to(x, lufs=-16):
+    """Đưa về độ to chuẩn bằng một mức tăng cố định, để khoảng nghỉ không bị kéo to lên."""
+    return loc(x * 10 ** ((lufs - do_to(x)) / 20), "alimiter=limit=0.84:level=0:latency=1")
+
+
+def lam_day(v):
+    """Giọng máy đọc khô và tối: làm sáng, nén nhẹ, thêm độ vang của phòng thu. Không đổi thời điểm nào, nên môi vẫn khớp."""
+    v = loc(v, "highpass=f=75,equalizer=f=320:t=q:w=1:g=-2,equalizer=f=3200:t=q:w=.9:g=2.5,highshelf=f=6500:g=5,"
+               "aexciter=amount=1.5:drive=6:freq=6500:ceil=16000,deesser=i=.25,"
+               "acompressor=threshold=-22dB:ratio=2.5:attack=8:release=140:makeup=1.5")
+    rng = np.random.default_rng(2); n = int(.28 * SR); u = np.arange(n) / SR
+    vang = rng.normal(size=n) * np.exp(-u * 26) * (u > .009)            # tiếng dội tắt trong khoảng 0,25 giây
+    vang = loc(vang, "highpass=f=250,lowpass=f=6000"); vang /= np.sqrt((vang ** 2).sum())
+    m = 1 << (len(v) + n).bit_length()
+    uot = np.fft.irfft(np.fft.rfft(v, m) * np.fft.rfft(vang, m), m)[:len(v)]
+    phong = loc(rng.normal(size=len(v)), "highpass=f=90,lowpass=f=1800")  # nền phòng rất nhỏ, để khoảng nghỉ không im bặt
+    return v + .11 * uot + phong / np.sqrt((phong ** 2).mean()) * np.sqrt((v ** 2).mean()) * 10 ** (-46 / 20)
+
+
 def tron_tieng(W, D, nhac=1.0):
     N = int(D["dai"] * SR); t = np.arange(N) / SR; rng = np.random.default_rng(1)
     v, _ = sf.read(W / "giong.wav", dtype="float32")
-    voice = np.zeros(N); voice[:min(N, len(v))] = v[:N]
+    voice = np.zeros(N); voice[:min(N, len(v))] = v[:N]; voice = lam_day(voice)
     pad, fx = np.zeros(N), np.zeros(N)
     hop = [(110, 164.8, 220, 277.2), (92.5, 138.6, 220, 277.2), (73.4, 146.8, 220, 293.7), (82.4, 164.8, 207.7, 246.9)]
     for i in range(int(D["dai"] / 7.2) + 1):
@@ -309,7 +355,7 @@ def tron_tieng(W, D, nhac=1.0):
         add(D["mo"] - .1, whoosh(1.1), .35)
         pad *= 1 + 4 * np.clip((D["cau"][0]["start"] - t) / 1.2, 0, 1)
     nen = pad * .045 * np.clip(t / (.4 if "mo" in D else 1.5), 0, 1) * np.clip((D["dai"] - t) / 2, 0, 1)
-    sf.write(W / "tieng.wav", np.clip(voice / np.abs(voice).max() * .8 + (nen + fx * .6) * nhac, -1, 1), SR)
+    sf.write(W / "tieng.wav", can_to(voice / np.abs(voice).max() * .8 + (nen + fx * .6) * nhac), SR)
 
 
 def nguoi_dan(P, W, D, kb, that):
@@ -349,7 +395,7 @@ def main():
             luc = [float(x) for x in sys.argv[3].split(",")]
         else:                                         # mỗi mục được chỉ một ảnh, và một ảnh lúc cảnh đã hiện đủ
             luc = sorted({round(min(m["t"] + .7, D["dai"] - .1), 2) for c in D["canh"] for m in c["bang"]["muc"] if m.get("chi")}
-                         | {round(min(c["b"], D["dai"]) - .5, 2) for c in D["canh"]} | ({MO_DAU - .5} if thoi_su(kb) else set()))
+                         | {round(min(c["b"], D["dai"]) - .5, 2) for c in D["canh"]} | {round(c["thu"] - .2, 2) for c in D["canh"] if "thu" in c} | ({MO_DAU - .5} if thoi_su(kb) else set()))
             if len(luc) > 24:
                 luc = [luc[round(i * (len(luc) - 1) / 23)] for i in range(24)]
         nguoi_dan(P, W, D, kb, False); chup(W, D, luc)
@@ -366,7 +412,7 @@ def main():
         print("  ghép hình và tiếng...", flush=True)
         subprocess.run([FF, "-y", "-loglevel", "error", "-framerate", "25", "-i", W / "khung/%05d.jpg", "-i", W / "tieng.wav",
                         "-vf", f"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fade=out:st={D['dai'] - .5:.2f}:d=0.5",
-                        "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", "-c:v", "libx264", "-crf", "18", "-preset", "fast",
+                        "-c:v", "libx264", "-crf", "18", "-preset", "fast",
                         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k",
                         "-t", str(D["dai"]), "-metadata", "comment=AI-generated content / Noi dung tao boi AI", "-movflags", "+faststart", tam], check=True)
         tam.replace(ra)

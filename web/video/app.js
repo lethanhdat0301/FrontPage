@@ -17,20 +17,21 @@
   $('intro').textContent = `Chọn tin của tuần ${week}, chỉnh lời đọc, giọng và hình, rồi dựng thành video để chiếu trong giao ban.`;
 
   /* Lời mở và lời kết không nhắc số tin cụ thể, để đổi lựa chọn thì lời vẫn đúng. */
+  const SOURCE_LINE = /^Tin do \d+ nguồn đưa\.?$/;   // người dẫn không đọc số nguồn; số này vẫn hiện trên hình
   const parts = [
-    { key: 'mo', id: null, name: 'Lời mở đầu', lines: [`Kính chào quý vị đến với bản tin công nghệ tuần ${week}.`, 'Sau đây là các tin được nhiều nguồn cùng đưa.'] },
-    ...page.stories.map((s, i) => ({ key: String(s.id), id: s.id, name: s.title, sources: s.sources, lines: spoken.stories[i].script })),
+    { key: 'mo', id: null, name: 'Lời mở đầu', lines: [`Kính chào quý vị đến với bản tin công nghệ tuần ${week}.`, 'Sau đây là những tin đáng chú ý trong tuần.'] },
+    ...page.stories.map((s, i) => ({ key: String(s.id), id: s.id, name: s.title, sources: s.sources, lines: spoken.stories[i].script.filter((l) => !SOURCE_LINE.test(l)) })),
     { key: 'ket', id: null, name: 'Lời kết', lines: ['Cảm ơn quý vị đã theo dõi.'] }
   ];
   const storyKeys = parts.filter((p) => p.id !== null).map((p) => p.key);
 
   let server = null, job = null, timer = 0, sending = false, shownJob = '';
   const memory = `tech-pulse-video:${page.issue.week}`;
-  const FORMAT = 2;   // tăng số này khi đổi mặc định của tin và ảnh người dẫn; lời đã sửa vẫn được giữ
+  const FORMAT = 3;   // tăng số này khi đổi mặc định của tin, ảnh người dẫn và cách đọc tên riêng; lời đã sửa vẫn được giữ
   const fresh = { on: ['mo', ...storyKeys.slice(0, 3), 'ket'], photo: '', format: FORMAT };
   const state = { ...fresh, text: {}, open: '', form: {}, voice: {}, format: 0 };
   try { Object.assign(state, JSON.parse(localStorage.getItem(memory)) || {}); } catch (error) { /* bản nhớ hỏng thì dùng mặc định */ }
-  if (state.format !== FORMAT) Object.assign(state, fresh);
+  if (state.format !== FORMAT) { Object.assign(state, fresh); delete state.form.words; }
   const save = () => { try { localStorage.setItem(memory, JSON.stringify(state)); } catch (error) { /* trình duyệt chặn thì thôi */ } };
 
   if (typeof state.voice !== 'object') state.voice = {};   // bản nhớ cũ chỉ có một giọng
@@ -43,7 +44,7 @@
 
   const presenter = () => form.elements.presenter.value;
   const textOf = (p) => state.text[p.key] ?? p.lines.join('\n');
-  const linesOf = (p) => textOf(p).split('\n').map((l) => l.trim()).filter(Boolean);
+  const linesOf = (p) => textOf(p).split('\n').map((l) => l.trim()).filter((l) => l && !SOURCE_LINE.test(l));
   const chosen = () => parts.filter((p) => state.on.includes(p.key) && linesOf(p).length);
 
   // ---- vẽ ----
