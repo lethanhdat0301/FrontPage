@@ -138,11 +138,13 @@ class News(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder); work = folder / "lam-viec"; work.mkdir()
             Image.new("RGB", (64, 36)).save(folder / "tin-1.jpg")
+            Image.new("RGB", (64, 36), "red").save(folder / "nguoi-dan.jpg")
             soundfile.write(work / "giong.wav", np.full(48000 * 16, .3), 48000)
             (work / "giong.id").write_text(dung.giong_id(script), "utf-8")
             (work / "moc.json").write_text(json.dumps([
                 {"canh": c, "cau": line, "start": a, "end": b, "tu": [[line, a, b, 0]]} for (c, a, b), line in zip(times, lines)]), "utf-8")
-            hello, first, second = dung.du_lieu(folder, work, script)["canh"]
+            data = dung.du_lieu(folder, work, script); hello, first, second = data["canh"]
+            self.assertEqual(data["nen"], dung.nhung(folder / "nguoi-dan.jpg"))          # nền là chính ảnh có người dẫn ngồi sẵn
         self.assertEqual((first["a"], first["thu"], first["cat"]), (5.2, 7.9, 5.8))       # hiện khi tin trước vừa dứt, thu về khi hết tiêu đề
         self.assertEqual(hello["b"], first["a"])
         self.assertNotIn("thu", second)                                                  # tin không có ảnh

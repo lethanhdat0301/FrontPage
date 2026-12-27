@@ -17,6 +17,7 @@ DAI_NHAT, NGAN_NHAT = 40, 4        # giây mỗi đoạn: dài hơn dễ lệch 
 TACH_NEN = ("https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx",
             "88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828")
 VUNG = [674, 0, 823, 941]          # x, y, rộng, cao của người dẫn trong ảnh trường quay; tỉ lệ 8:7 đúng khung 896x1024 của InfiniteTalk
+RONG_TRUONG_QUAY = 1672            # VUNG tính theo ảnh trường quay rộng chừng này
 HOA = 10                           # số khung hòa hai đoạn vào nhau, vì đoạn nào cũng bắt đầu lại từ dáng trong ảnh
 MO_TA_TRUONG_QUAY = (
     "A professional female television news anchor sits at a studio desk and speaks directly to the camera. Her lips, jaw and cheeks move "
@@ -145,7 +146,8 @@ def tao(W, D, photo, che_do, truong_quay=False):
     chan_dung = io.BytesIO()
     if truong_quay:
         x, y, rong, cao = VUNG; tach = None
-        nguoi = Image.open(photo).convert("RGB").crop((x, y, x + rong, y + cao)).resize((896, 1024), Image.LANCZOS)
+        anh = Image.open(photo).convert("RGB"); k = anh.width / RONG_TRUONG_QUAY   # ảnh nét hơn thì cắt to hơn, cùng một chỗ
+        nguoi = anh.crop(tuple(round(v * k) for v in (x, y, x + rong, y + cao))).resize((896, 1024), Image.LANCZOS)
     else:
         tach = TachNen(); nguoi = cat_khung(photo, tach)
     nguoi.save(chan_dung, "JPEG", quality=95, subsampling=0)

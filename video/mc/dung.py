@@ -259,7 +259,7 @@ def du_lieu(P, W, kb, doc_lai=False):
          "nguoi": kb.get("nguoi", {})}
     if thoi_su(kb):
         import nguoi_that
-        D |= {"mo": MO_DAU, "nen": nhung(TRUONG_QUAY), "o": nguoi_that.VUNG if kb["that"]["truong_quay"] else None, "caps": [],
+        D |= {"mo": MO_DAU, "nen": nhung(P / kb["that"]["anh"] if kb["that"]["truong_quay"] else TRUONG_QUAY), "nhan_chay": kb.get("nhan_chay", "Tin trong tuần"), "o": nguoi_that.VUNG if kb["that"]["truong_quay"] else None, "caps": [],
               **{k: kb[k] for k in ("ten", "tuan", "ngay", "chay")}}
         shutil.copy(MC / "assets" / "thoi-su.html", W / "trang.html")
         for x in ("thoi-su.js", *(f"BeVietnamPro-{k}.ttf" for k in ("Medium", "SemiBold", "Bold"))):

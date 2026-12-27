@@ -5,7 +5,7 @@ let g = V.getContext("2d", { alpha: false }), NGUOI;
 const kep = (x) => Math.min(1, Math.max(0, x)), tron = (a, b, k) => a + (b - a) * k;
 const cham = (x) => 1 - Math.pow(1 - kep(x), 4), em = (x) => { x = kep(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 const CAM = "#F27023", MO = D.mo, LUOT = 1.0, ANH_THU = 1.0;          // MO: lúc bắt đầu lướt từ cảnh mở đầu sang trường quay
-const NEN_RONG = 1672, NEN_CAO = 941;                  // cỡ ảnh trường quay
+const NEN_RONG = 1672, NEN_CAO = 941;                  // khung tọa độ của trường quay; ảnh lớn hơn thì thu về cỡ này
 const GAN = { s: 2210 / NEN_RONG, x: 0, y: -62 }, XA = { s: RONG / NEN_RONG, x: 0, y: 0 };
 
 const lop = (w = RONG, h = CAO) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -82,7 +82,7 @@ function thanh(t, hien) {
   g.save(); bo(x, y, w, h, r); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(nho, x, y, w, h);
   g.fillStyle = ngang(x, x + w, [0, "#0b67b1f2"], [.45, "#0a4b96e0"], [1, "#08276bc7"]); g.fillRect(x, y, w, h);
   g.fillStyle = "#04102eb8"; g.fillRect(x, CHAY_Y, w, 68);
-  chu("Tin trong tuần", 116, CHAY_Y + 44, 28, { mau: "#FF9A5C" }); chuChay(t);
+  chu(D.nhan_chay, 116, CHAY_Y + 44, 28, { mau: "#FF9A5C" }); chuChay(t);
   hien.forEach(([c, a, d]) => noiDung(c, a, d * 26)); g.restore();
   g.strokeStyle = "#ffffff3d"; g.lineWidth = 1.5; bo(x + .75, y + .75, w - 1.5, h - 1.5, r); g.stroke(); g.restore();
 }
@@ -140,7 +140,7 @@ function ve(t) {
   const luot = em((t - MO) / LUOT), v = V.getContext("2d", { alpha: false });
   g = v; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = "none"; g.imageSmoothingQuality = "high";
   g.save(); if (t < MO + LUOT) { const z = 1.04 - .04 * em(t / (MO + LUOT)); g.translate(330, 540); g.scale(z, z); g.translate(-330, -540); }
-  vaoCam(D.o ? luot : 0); g.drawImage(nen, 0, 0); nguoiDan(); g.restore();
+  vaoCam(D.o ? luot : 0); g.drawImage(nen, 0, 0, NEN_RONG, NEN_CAO); nguoiDan(); g.restore();
   const che = D.o ? 1 - luot : 1; if (che > 0) { g.save(); g.globalAlpha = che; g.drawImage(xanh, 0, 0); g.restore(); }
   nguoiRoi(luot);
   g.fillStyle = doc(0, CAO, [0, `rgba(3,10,31,${.6 * luot})`], [.15, "rgba(3,10,31,0)"], [.6, "rgba(3,10,31,0)"], [.86, `rgba(3,10,31,${.65 * luot})`], [1, `rgba(3,10,31,${tron(.8, .95, luot)})`]); g.fillRect(0, 0, RONG, CAO);
