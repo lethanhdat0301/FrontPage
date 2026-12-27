@@ -1,4 +1,4 @@
-"""Đổi các tin đã chọn trong web/issue.js thành kịch bản video.
+"""Đổi các tin đã chọn trong web/issue.js (bản tin tuần) hoặc web/issue-ngay.js (bản tin ngày) thành kịch bản video.
 
 Chỉ dùng chữ và số có sẵn trong bản tin, cộng lời đọc người dùng đã sửa trên trang; không viết thêm nhận định.
 """
@@ -7,7 +7,7 @@ import json
 import re
 import unicodedata
 
-MARK = "window.FRONT_PAGE = "
+MARK = re.compile(r"window\.(?:FRONT|DAILY)_PAGE = ")
 BRACE = re.compile(r"\{([^|{}]+)\|([^|{}]+)\}")
 DIGITS = "không một hai ba bốn năm sáu bảy tám chín".split()
 SOURCES = re.compile(r"\b(\d+) nguồn\b")
@@ -19,7 +19,7 @@ class ScriptError(ValueError):
 
 def load_issue(path):
     text = path.read_text("utf-8")
-    page, _ = json.JSONDecoder().raw_decode(text, text.index(MARK) + len(MARK))
+    page, _ = json.JSONDecoder().raw_decode(text, MARK.search(text).end())
     return page
 
 
@@ -76,7 +76,7 @@ def _contains(line, phrase):
 def _story_scenes(story, field, lines, image):
     """Tối đa ba cảnh cho một tin: ảnh (hoặc tên tin), con số, số nguồn đưa tin."""
     last = SOURCES.search(shown(lines[-1]))
-    tail = lines[-1:] if len(lines) > 1 and last and int(last[1]) == story["sources"] else []
+    tail = lines[-1:] if len(lines) > 1 and last and int(last[1]) == story.get("sources") else []
     body = lines[:-1] if tail else lines
 
     number, split = story.get("number"), len(body)
@@ -109,6 +109,21 @@ def week_number(issue):
     return int(found[1]) if found else issue["week"]
 
 
+def day_of(issue):
+    """Ngày của bản tin ngày; bản tin tuần thì trả về None."""
+    return datetime.date.fromisoformat(issue["day"]) if issue.get("day") else None
+
+
+def slug(issue):
+    """Phần đầu tên thư mục video: "tuan-52" hoặc "ngay-2026-12-27"."""
+    return f"ngay-{issue['day']}" if issue.get("day") else f"tuan-{week_number(issue)}"
+
+
+def label(issue):
+    day = day_of(issue)
+    return f"Ngày {day.day}/{day.month}" if day else f"Tuần {week_number(issue)}"
+
+
 def week_days(issue):
     """"2026-W52" -> "Từ ngày 21 đến ngày 27 tháng 12"."""
     year, week = map(int, re.fullmatch(r"(\d+)-W(\d+)", issue["week"]).groups())
@@ -123,13 +138,18 @@ def build_news(page, parts, settings, images):
     Câu đầu của mỗi tin là tiêu đề: lúc đọc câu này ảnh phủ kín màn hình (dung.py, thoi-su.js).
     """
     stories = {s["id"]: s for s in page["stories"]}
-    week, days = f"Tuần {week_number(page['issue'])}", week_days(page["issue"])
     total, scenes = sum(p["id"] in stories for p in parts), []
+    week, day = label(page["issue"]), day_of(page["issue"])
+    if day:
+        weekday = "Chủ nhật" if day.isoweekday() == 7 else f"Thứ {DIGITS[day.isoweekday() + 1].replace('bốn', 'tư')}"
+        under, days = f"{weekday}, {day:%d/%m/%Y}", f"{weekday}, {total} tin trong ngày"
+    else:
+        under = days = week_days(page["issue"])
     for part in parts:
         story = stories.get(part["id"])
-        board = {"loai": "tin", "nhan": page["issue"].get("name", "FPT Tech Pulse"), "phu": days, "tieu_de": settings["title"]}
+        board = {"loai": "tin", "nhan": page["issue"].get("name", "FPT Tech Pulse"), "phu": under, "tieu_de": settings["title"]}
         if story:
-            board = {"loai": "tin", "nhan": page["fields"][story["field"]], "phu": f"{story['sources']} nguồn đưa tin", "tieu_de": story["title"],
+            board = {"loai": "tin", "nhan": page["fields"][story["field"]], "phu": f"Nguồn: {story['source']}" if day else f"{story['sources']} nguồn đưa tin", "tieu_de": story["title"],
                      "dem": f"Tin {sum(s['bang'].get('dem') is not None for s in scenes) + 1}/{total}"}
             if part["id"] in images:
                 board |= {"tep": images[part["id"]], "nguon_anh": f"Ảnh: {story['image']['source']}"}
@@ -137,7 +157,8 @@ def build_news(page, parts, settings, images):
         scenes.append({"loi": [pronounce(line, settings["words"]) for line in part["lines"]], "nghi": 1.1, "bang": board})
     name = re.sub(rf"[\s,]*{week}$", "", settings["title"], flags=re.I) or settings["title"]
     return {"kieu": "thoi_su", "that": {"anh": settings["photo_file"], "che_do": settings["mode"], "truong_quay": settings["studio"]},
-            "ten": name, "tuan": week, "ngay": days, "chay": [s["title"] for s in page["stories"]],
+            "ten": name, "tuan": week, "ngay": days, "chay": [s.get("headline", s["title"]) for s in page["stories"]],
+            "nhan_chay": "Tin trong ngày" if day else "Tin trong tuần",
             "giong": settings["voice"], "cao_do": settings["pitch"], "nhac": settings["music"], "nghe_lai": settings["listen"], "ket": 2.2, "canh": scenes}
 
 
@@ -146,7 +167,7 @@ def build(page, parts, settings, images):
     if settings["presenter"] == "that":
         return build_news(page, parts, settings, images)
     stories = {s["id"]: s for s in page["stories"]}
-    week, scenes = week_number(page["issue"]), []
+    scenes = []
     for index, part in enumerate(parts):
         lines = [pronounce(line, settings["words"]) for line in part["lines"]]
         story = stories.get(part["id"])
@@ -156,7 +177,7 @@ def build(page, parts, settings, images):
             big = "Cảm ơn quý vị" if index else "Điểm tin công nghệ"
             scenes.append({"loi": lines, "bang": {"loai": "chu", "muc": [
                 {"chu": big, "co": "vua"},
-                {"chu": f"Tuần {week}", "co": "vua", "mau": "cam"},
+                {"chu": label(page["issue"]), "co": "vua", "mau": "cam"},
                 {"chu": page["issue"]["meeting"], "co": "nho", "mau": "xam", "chi": not index}]}})
     return {"tieu_de": settings["title"], "phu_de": "", "giong": settings["voice"], "cao_do": settings["pitch"],
             "nguoi": {"ao": settings["shirt"], "toc": settings["hair"]}, "hien_phu_de": settings["captions"],

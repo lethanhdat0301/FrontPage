@@ -24,9 +24,10 @@ import gpu_tu_xa
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT, WORK, INPUT = ROOT / "output", ROOT / "work", ROOT / "input"
-STUDIO_PHOTO = "truong-quay.jpg"    # nhân vật do AI tạo, ngồi sẵn trong trường quay của AutoVTV
-PHOTOS = {STUDIO_PHOTO: ROOT.parent / "web" / "autovtv" / "assets" / "host.jpg", "mc-ao.jpg": MC / "assets" / "mc-ao.jpg"}
+STUDIO_PHOTO = "truong-quay-polo-cam.jpg"    # nhân vật do AI tạo, áo polo cam, ngồi sẵn trong trường quay
+PHOTOS = {STUDIO_PHOTO: MC / "assets" / STUDIO_PHOTO, "mc-ao.jpg": MC / "assets" / "mc-ao.jpg"}
 ISSUE = ROOT.parent / "web" / "issue.js"
+DAILY = ROOT.parent / "web" / "issue-ngay.js"    # bản tin ngày, có thể không có
 FRAMES = re.compile(r"^\s*(\d+)/(\d+)$")
 MAX_IMAGE = 15_000_000
 
@@ -35,10 +36,10 @@ class JobError(ValueError):
     pass
 
 
-def video_id(week, *content):
+def video_id(name, *content):
     """Cùng nội dung và thiết lập thì cùng thư mục: chạy lại dùng tiếp phần đã làm."""
     key = json.dumps(content, ensure_ascii=False, sort_keys=True)
-    return f"tuan-{week}-{hashlib.sha256(key.encode()).hexdigest()[:8]}"
+    return f"{name}-{hashlib.sha256(key.encode()).hexdigest()[:8]}"
 
 
 def fetch_image(url):
@@ -166,7 +167,7 @@ def _write(path, text):
 def make(page, parts, settings, step, renew):
     """Một việc: đọc giọng, xem trước hoặc dựng video. Trường quay và bảng do Claude vẽ bằng code (thư mục mc/)."""
     look = ["thoi-su"] if settings["presenter"] == "that" else []      # khác kiểu hình thì khác thư mục
-    folder = OUTPUT / video_id(kich_ban.week_number(page["issue"]), parts, settings, *look)
+    folder = OUTPUT / video_id(kich_ban.slug(page["issue"]), parts, settings, *look)
 
     def work(job):
         folder.mkdir(parents=True, exist_ok=True)

@@ -124,6 +124,18 @@ class News(unittest.TestCase):
         self.assertEqual((script["ten"], script["tuan"], script["ngay"]), ("Bản tin công nghệ", "Tuần 52", "Từ ngày 21 đến ngày 27 tháng 12"))
         self.assertEqual(len(script["chay"]), 2)
 
+    def test_daily_issue(self):
+        page = {"issue": {"week": "2026-12-27", "day": "2026-12-27", "meeting": "Chủ nhật, 27/12/2026"}, "fields": ["AI"],
+                "stories": [{"id": 1, "field": 0, "short": "Ngắn", "title": "Ngắn", "headline": "Tiêu đề đủ", "source": "VnExpress"}]}
+        parts = [{"id": None, "lines": ["Chào."]}, {"id": 1, "lines": ["Một."]}]
+        script = kich_ban.build(page, parts, {**self.settings, "title": "Bản tin công nghệ ngày 27/12"}, {})
+        self.assertEqual((script["ten"], script["tuan"], script["ngay"], script["nhan_chay"], script["chay"]),
+                         ("Bản tin công nghệ", "Ngày 27/12", "Chủ nhật, 1 tin trong ngày", "Tin trong ngày", ["Tiêu đề đủ"]))
+        self.assertEqual((script["canh"][0]["bang"]["phu"], script["canh"][1]["bang"]["phu"]), ("Chủ nhật, 27/12/2026", "Nguồn: VnExpress"))
+        self.assertNotIn("Tuần", json.dumps(script, ensure_ascii=False))
+        self.assertTrue(kich_ban.build(page, parts, MC, {})["canh"])               # kiểu hoạt hình cũng dựng được
+        self.assertEqual(kich_ban.slug(page["issue"]), "ngay-2026-12-27")
+
     def test_week_across_two_months(self):
         self.assertEqual(kich_ban.week_days({"week": "2026-W53"}), "Từ ngày 28 tháng 12 đến ngày 3 tháng 1")
 
@@ -197,6 +209,13 @@ class Requests(unittest.TestCase):
 
     def test_valid_request(self):
         self.assertTrue(server.make_job(request()).folder.name.startswith("tuan-52-"))
+
+    def test_daily_and_weekly_issue(self):
+        daily = {**PAGE, "issue": {"week": "2026-12-27", "day": "2026-12-27", "meeting": ""}}
+        with mock.patch.object(kich_ban, "load_issue", lambda path: daily if path == jobs.DAILY else PAGE), \
+                mock.patch.object(jobs, "DAILY", jobs.ISSUE.with_name("issue.js").parent / "video" / "app.js"):   # file nào cũng được, miễn là có
+            self.assertTrue(server.make_job(request(week="2026-12-27")).folder.name.startswith("ngay-2026-12-27-"))
+            self.assertTrue(server.make_job(request()).folder.name.startswith("tuan-52-"))
 
     def test_refusals(self):
         self.refuse("số bản tin mới", week="2026-W51")

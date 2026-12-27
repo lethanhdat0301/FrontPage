@@ -71,6 +71,11 @@ def missing_tools():
     return missing
 
 
+def pages():
+    """Các số bản tin đang có: tuần, và ngày nếu có file."""
+    return [kich_ban.load_issue(path) for path in (jobs.ISSUE, jobs.DAILY) if path.is_file()]
+
+
 def state():
     return {"week": kich_ban.load_issue(jobs.ISSUE)["issue"]["week"],
             "voices": [{"gender": gender, **dict(zip(("name", "region", "style"), v))}
@@ -135,8 +140,8 @@ def read_parts(data, page):
 
 def make_job(data):
     step = choice(data, "step", STEPS)
-    page = kich_ban.load_issue(jobs.ISSUE)
-    if data.get("week") != page["issue"]["week"]:
+    page = next((p for p in pages() if p["issue"]["week"] == data.get("week")), None)
+    if not page:
         raise BadRequest("Đã có số bản tin mới. Tải lại trang rồi chọn tin lại.")
     parts, given = read_parts(data, page), data.get("settings")
     if not isinstance(given, dict):

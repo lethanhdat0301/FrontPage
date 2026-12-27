@@ -1,12 +1,13 @@
 /* Trang thiết lập và tạo video bản tin. Cần máy chủ video/server.py (chạy video\run.bat).
-   Lời đọc gốc của từng tin lấy từ autovtv/from-issue.js, giống hệt lời của AutoVTV.
-   Thiết lập và lời đã sửa được nhớ trong trình duyệt theo từng tuần. */
+   Bản tin tuần: lời đọc gốc lấy từ autovtv/from-issue.js, giống hệt lời của AutoVTV. Bản tin ngày: tin và lời nằm trong issue-ngay.js.
+   Thiết lập và lời đã sửa được nhớ trong trình duyệt theo từng số bản tin. */
 (() => {
   'use strict';
 
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const page = window.FRONT_PAGE, spoken = window.AUTOVTV, form = $('form');
+  const daily = window.DAILY_PAGE && new URLSearchParams(location.search).get('ky') !== 'tuan' ? window.DAILY_PAGE : null;   // có bản tin ngày thì mở trước
+  const page = daily || window.FRONT_PAGE, spoken = window.AUTOVTV, form = $('form');
   const STEP = { giong: 'Đọc thử giọng', xem: 'Xem trước hình', video: 'Dựng video' };
   const DONE = { giong: 'Giọng đọc đã xong', xem: 'Ảnh xem trước đã xong', video: 'Video đã xong' };
 
@@ -14,13 +15,26 @@
   if (!page || !spoken) { notice('Chưa có số bản tin. Kiểm tra file web/issue.js.'); return; }
 
   const week = Number((/W(\d+)/.exec(page.issue.week) || [])[1]) || page.issue.week;
-  $('intro').textContent = `Chọn tin của tuần ${week}, chỉnh lời đọc, giọng và hình, rồi dựng thành video để chiếu trong giao ban.`;
+  const dayName = (p) => p.issue.day.split('-').slice(1).reverse().map(Number).join('/');
+  const issueName = daily ? `ngày ${dayName(daily)}` : `tuần ${week}`;
+  $('intro').textContent = `Chọn tin của ${issueName}, chỉnh lời đọc, giọng và hình, rồi dựng thành video để chiếu trong giao ban.`;
+
+  if (window.DAILY_PAGE && window.FRONT_PAGE) {
+    const weekly = Number((/W(\d+)/.exec(window.FRONT_PAGE.issue.week) || [])[1]);
+    $('issues').innerHTML = [['./', `Ngày ${dayName(window.DAILY_PAGE)}`, daily], ['./?ky=tuan', `Tuần ${weekly}`, !daily]]
+      .map(([href, name, on]) => `<a class="chip" href="${href}"${on ? ' aria-current="page"' : ''}>${name}</a>`).join('');
+    $('issues').hidden = false;
+  }
 
   /* Lời mở và lời kết không nhắc số tin cụ thể, để đổi lựa chọn thì lời vẫn đúng. */
   const SOURCE_LINE = /^Tin do \d+ nguồn đưa\.?$/;   // người dẫn không đọc số nguồn; số này vẫn hiện trên hình
-  const parts = [
+  const parts = daily ? [
+    { key: 'mo', id: null, name: 'Lời mở đầu', lines: daily.opening },
+    ...daily.stories.map((s) => ({ key: String(s.id), id: s.id, name: s.headline, note: s.source, lines: s.lines })),
+    { key: 'ket', id: null, name: 'Lời kết', lines: daily.closing }
+  ] : [
     { key: 'mo', id: null, name: 'Lời mở đầu', lines: [`Kính chào quý vị đến với bản tin công nghệ tuần ${week}.`, 'Sau đây là những tin đáng chú ý trong tuần.'] },
-    ...page.stories.map((s, i) => ({ key: String(s.id), id: s.id, name: s.title, sources: s.sources, lines: spoken.stories[i].script.filter((l) => !SOURCE_LINE.test(l)) })),
+    ...page.stories.map((s, i) => ({ key: String(s.id), id: s.id, name: s.title, note: `${s.sources} nguồn`, lines: spoken.stories[i].script.filter((l) => !SOURCE_LINE.test(l)) })),
     { key: 'ket', id: null, name: 'Lời kết', lines: ['Cảm ơn quý vị đã theo dõi.'] }
   ];
   const storyKeys = parts.filter((p) => p.id !== null).map((p) => p.key);
@@ -28,7 +42,7 @@
   let server = null, job = null, timer = 0, sending = false, shownJob = '';
   const memory = `tech-pulse-video:${page.issue.week}`;
   const FORMAT = 3;   // tăng số này khi đổi mặc định của tin, ảnh người dẫn và cách đọc tên riêng; lời đã sửa vẫn được giữ
-  const fresh = { on: ['mo', ...storyKeys.slice(0, 3), 'ket'], photo: '', format: FORMAT };
+  const fresh = { on: ['mo', ...(daily ? storyKeys : storyKeys.slice(0, 3)), 'ket'], photo: '', format: FORMAT };
   const state = { ...fresh, text: {}, open: '', form: {}, voice: {}, format: 0 };
   try { Object.assign(state, JSON.parse(localStorage.getItem(memory)) || {}); } catch (error) { /* bản nhớ hỏng thì dùng mặc định */ }
   if (state.format !== FORMAT) { Object.assign(state, fresh); delete state.form.words; }
@@ -38,7 +52,7 @@
 
   const DEFAULTS = {
     presenter: 'that', mode: 'fast',
-    pitch: '1', music: '1', listen: true, title: `Bản tin công nghệ tuần ${week}`, shirt: 'xanh', hair: 'nau',
+    pitch: '1', music: daily ? '0.5' : '1', listen: true, title: `Bản tin công nghệ ${issueName}`, shirt: 'xanh', hair: 'nau',
     images: true, captions: true
   };
 
@@ -54,7 +68,7 @@
       return `<div class="part${on ? '' : ' off'}">
         <div class="part-h">
           <label><input type="checkbox" data-on="${p.key}"${on ? ' checked' : ''}><span>${esc(p.name)}</span></label>
-          ${p.sources ? `<small>${p.sources} nguồn</small>` : ''}
+          ${p.note ? `<small>${esc(p.note)}</small>` : ''}
           <button type="button" class="link" data-open="${p.key}" aria-expanded="${open}" aria-label="${open ? 'Đóng' : 'Sửa lời'}: ${esc(p.name)}">${open ? 'Đóng' : 'Sửa lời'}</button>
         </div>
         ${open ? `<textarea data-text="${p.key}" rows="${Math.min(12, p.lines.length + 4)}" aria-label="Lời đọc: ${esc(p.name)}">${esc(textOf(p))}</textarea>` : ''}

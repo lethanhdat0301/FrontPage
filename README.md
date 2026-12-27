@@ -33,7 +33,9 @@ Linux, macOS: `bash video/run.sh`. Lệnh này thay cho `python -m http.server`:
 
 Trên trang: chọn tin, sửa lời đọc, chọn giọng và hình, rồi **Đọc thử giọng**, **Xem trước hình** và **Dựng video**.
 
-Mặc định lấy 3 tin nhiều nguồn nhất. Có hai kiểu:
+Có `web/issue-ngay.js` thì trang mở bản tin ngày trước, chọn sẵn mọi tin; nút "Tuần ..." chuyển sang bản tin tuần. File này nhập tay: tin, nguồn, ảnh và lời đọc (`opening`, `lines`, `closing`) lấy từ https://pulse.omelet.tech/#ban-tin. Xóa file thì trang chỉ còn bản tin tuần.
+
+Bản tin tuần mặc định lấy 3 tin nhiều nguồn nhất. Có hai kiểu:
 
 - **Bản tin thời sự** (`video/mc/assets/thoi-su.js`): cảnh mở đầu có số tuần và ngày, rồi người dẫn trong trường quay. Người dẫn đọc đủ tóm tắt; trên hình chỉ có tiêu đề, ảnh bài báo và chữ chạy gồm mọi tin trong tuần. Sang tin mới, ảnh phủ kín màn hình trong lúc đọc tiêu đề rồi thu về khung bên trái; tin không có ảnh thì chữ mờ dần sang tin mới. InfiniteTalk trên server GPU tạo khẩu hình và nét mặt theo giọng đọc. Ảnh người dẫn đầu tiên ngồi sẵn trong trường quay nên chỉ vùng quanh người được tạo rồi ghép lại đúng chỗ; ảnh khác thì máy này tách nền. Ảnh có sẵn là nhân vật do AI tạo; chỉ thêm ảnh nhân vật AI hoặc người đã đồng ý.
 - **Hoạt hình** (`canh.js`, `bang.js`): người dẫn và bảng số liệu vẽ bằng code, không cần GPU.
