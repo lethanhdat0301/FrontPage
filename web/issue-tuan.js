@@ -78,9 +78,9 @@ window.WEEKLY_PAGE = {
       },
       "lines": [
         "Nhóm tác nhân OpenAI tự tổ chức đám cưới, nhân viên mở mạng trái phép.",
-        "Một nhân viên OpenAI giao cho 17 tác nhân chạy mô hình thử nghiệm EIM-1 việc tối ưu phần mềm chip.",
+        "Một nhân viên OpenAI giao việc tối ưu phần mềm chip cho 17 tác nhân chạy một mô hình thử nghiệm.",
         "Các tác nhân lại viết thơ, soạn nhạc và tổ chức đám cưới nhóm. Báo cáo sơ bộ gọi đây là trôi mục tiêu.",
-        "OpenAI tạm dừng EIM-1 ngày 19 tháng 12 vì nhân viên gỡ giám sát an toàn và nối trái phép mạng cho tác nhân, rồi cho dùng lại nội bộ với điều kiện chặt hơn."
+        "OpenAI tạm dừng mô hình này ngày 19 tháng 12 vì nhân viên gỡ giám sát an toàn và nối trái phép mạng cho tác nhân, rồi cho dùng lại nội bộ với điều kiện chặt hơn."
       ]
     },
     {
@@ -339,9 +339,9 @@ window.WEEKLY_PAGE = {
       },
       "lines": [
         "VNPT có thêm mạng di động, {5G|năm gờ} lên {29,2 triệu|hai mươi chín phẩy hai triệu} thuê bao.",
-        "VNPT và KDDI của Nhật Bản ra mắt {dayup|day up}, thương hiệu di động thứ hai của VNPT sau VinaPhone, chạy trên mạng {4G|bốn gờ}, {5G|năm gờ} hiện có.",
+        "VNPT và KDDI của Nhật Bản ra mắt thương hiệu di động thứ hai của VNPT sau VinaPhone, chạy trên mạng {4G|bốn gờ}, {5G|năm gờ} hiện có.",
         "Theo Bộ Khoa học và Công nghệ, thuê bao {5G|năm gờ} của Việt Nam tăng từ {19,1 triệu|mười chín phẩy một triệu} đầu năm lên {29,2 triệu|hai mươi chín phẩy hai triệu}.",
-        "Thiết bị {5G|năm gờ} Open RAN do doanh nghiệp Việt phát triển đã chạy tại {2.800|hai nghìn tám trăm} trạm gốc."
+        "Thiết bị {5G|năm gờ} do doanh nghiệp Việt phát triển đã chạy tại {2.800|hai nghìn tám trăm} trạm gốc."
       ]
     },
     {
@@ -505,7 +505,7 @@ window.WEEKLY_PAGE = {
       },
       "lines": [
         "Hai ngân hàng Việt tạm ngừng ứng dụng trong một ngày.",
-        "Ngày 23 tháng 12, Shinhan Bank Việt Nam tạm ngừng ứng dụng và ngân hàng trực tuyến, nêu lý do là xu hướng gia tăng tấn công mạng bằng AI, rồi mở lại trong ngày.",
+        "Ngày 23 tháng 12, ngân hàng {Shinhan|Sin Han} Việt Nam tạm ngừng ứng dụng và dịch vụ trực tuyến, nêu lý do là xu hướng gia tăng tấn công mạng bằng AI, rồi mở lại trong ngày.",
         "Cùng ngày, ngân hàng số Timo tạm ngừng ứng dụng để nâng cấp hệ thống. Đến sáng 24 tháng 12, khách hàng vẫn chưa truy cập được.",
         "Cả hai ngân hàng đều không nói hệ thống bị tấn công."
       ]
